@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "format:check": "prettier --check 'src/**/*.{ts,tsx}' 'scripts/**/*.ts' 'prisma/**/*.ts' '*.json' '*.ts'",
+    "format:check": "prettier --check 'src/**/*.{ts,tsx}' 'scripts/**/*.ts' 'prisma/**/*.ts' '*.json' '*.ts' '*.yaml' '../.github/workflows/*.yml' '../docs/ci.md' '../docs/api/*.yaml'",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:generate": "prisma generate",

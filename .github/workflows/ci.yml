@@ -1,0 +1,166 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, "v1/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: quality and database
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: budgety
+          POSTGRES_USER: budgety
+          POSTGRES_PASSWORD: budgety_ci_only #gitleaks:allow ephemeral CI fixture
+        options: >-
+          --health-cmd "pg_isready -U budgety -d budgety"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://budgety:budgety_ci_only@localhost:5432/budgety?schema=public #gitleaks:allow ephemeral CI fixture
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+        working-directory: web
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+        working-directory: web
+
+      - name: Check formatting
+        run: npm run format:check
+        working-directory: web
+
+      - name: Lint
+        run: npm run lint
+        working-directory: web
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
+        working-directory: web
+
+      - name: Apply migrations to a fresh database
+        run: npm run db:deploy
+        working-directory: web
+
+      - name: Verify migrations are repeatable
+        run: npm run db:deploy
+        working-directory: web
+
+      - name: Seed fictional data twice
+        run: npm run db:seed && npm run db:seed
+        working-directory: web
+
+      - name: Smoke-check the database
+        run: npm run db:smoke
+        working-directory: web
+
+      - name: Type check
+        run: npx tsc --noEmit
+        working-directory: web
+
+      # Feature issues can add these scripts with their test suites; CI starts
+      # running each suite as soon as its script is present.
+      - name: Run unit tests when added
+        run: npm run test:unit --if-present
+        working-directory: web
+
+      - name: Run database tests when added
+        run: npm run test:database --if-present
+        working-directory: web
+
+      - name: Run Playwright workflows when added
+        run: npm run test:e2e --if-present
+        working-directory: web
+
+      - name: Run accessibility checks when added
+        run: npm run test:a11y --if-present
+        working-directory: web
+
+      - name: Build
+        run: npm run build
+        working-directory: web
+
+  secret-scan:
+    name: secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Gitleaks
+        id: gitleaks
+        uses: gacts/gitleaks@cefb14c48dd747562cb3de7727c1fdb4001839ec # v1.4.0
+        with:
+          version: 8.30.1
+          run: false
+
+      - name: Scan source tree for secrets
+        env:
+          GITLEAKS_BIN: ${{ steps.gitleaks.outputs.gitleaks-bin }}
+        run: |
+          "$GITLEAKS_BIN" dir --redact web
+          "$GITLEAKS_BIN" dir --redact docs
+          "$GITLEAKS_BIN" dir --redact .github
+          "$GITLEAKS_BIN" dir --redact README.md
+          "$GITLEAKS_BIN" dir --redact V1-issues.md
+
+  dependency-review:
+    name: dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime,development
+
+  release-gate:
+    name: release gate
+    if: always()
+    needs: [quality, secret-scan, dependency-review]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every applicable check to pass
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          SECRET_SCAN_RESULT: ${{ needs.secret-scan.result }}
+          DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
+        run: |
+          if [ "$QUALITY_RESULT" != "success" ] || [ "$SECRET_SCAN_RESULT" != "success" ]; then
+            echo "Quality, migration, dependency audit, and secret scan must pass." >&2
+            exit 1
+          fi
+
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$DEPENDENCY_REVIEW_RESULT" != "success" ]; then
+            echo "Dependency review must pass for pull requests." >&2
+            exit 1
+          fi
