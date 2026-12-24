@@ -2,7 +2,7 @@
 
 An original budgeting and financial literacy application for college students and young adults.
 
-**Status:** V1 product discovery approved on 2026-12-24; implementation has not started.
+**Status:** V1 product discovery approved on 2026-12-24; foundation implementation is in progress.
 
 ## Start here
 
@@ -17,10 +17,8 @@ An original budgeting and financial literacy application for college students an
 
 The PRD is the source of truth for product behavior. Changes to approved scope or financial semantics require an explicit product decision; changes to architecture should be recorded in an ADR. The working name is not final branding.
 
-## Next steps
+## Implementation
 
-1. Resolve pending provider, data lifecycle, and technical design decisions.
-2. Derive milestone issues from the requirement IDs and acceptance criteria in the PRD; estimate each issue before fixing dates.
-3. Implement and verify incrementally against M1–M4.
+The Next.js application lives in [`web/`](web/README.md). Local setup, PostgreSQL migrations, and the current API contract are documented there and under [`docs/api/`](docs/api/v1.md). Provider-specific deployment and authentication decisions remain pending as recorded in the ADRs.
 
-This directory contains planning documentation only; it is not an implemented or security-certified application.
+The application is under active implementation and has not been security-certified or approved for real financial data.
