@@ -3,7 +3,7 @@ import { PrismaClient } from "../src/generated/prisma/client";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
-  throw new Error("DATABASE_URL is required. Copy .env.example to .env.local.");
+  throw new Error("DATABASE_URL is required. Copy .env.example to .env.");
 }
 
 const prisma = new PrismaClient({
@@ -17,10 +17,14 @@ try {
   ]);
 
   if (identityCount < 1 || workspaceCount < 1) {
-    throw new Error("Expected a fictional identity and workspace. Run npm run db:seed.");
+    throw new Error(
+      "Expected a fictional identity and workspace. Run npm run db:seed.",
+    );
   }
 
-  console.log(`Database smoke check passed (${identityCount} identities, ${workspaceCount} workspaces).`);
+  console.log(
+    `Database smoke check passed (${identityCount} identities, ${workspaceCount} workspaces).`,
+  );
 } finally {
   await prisma.$disconnect();
 }
