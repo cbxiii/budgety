@@ -1,0 +1,112 @@
+.chart {
+  width: 100%;
+  max-width: 640px;
+  margin: 16px auto;
+}
+.focus,
+.plot,
+.button {
+  position: relative;
+}
+.focus {
+  padding-bottom: 16px;
+  border-radius: 6px;
+}
+.svg {
+  height: 240px;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.extreme,
+.dot,
+.crosshair,
+.tooltip,
+.pill {
+  position: absolute;
+  pointer-events: none;
+}
+.extreme,
+.axis,
+.date {
+  color: var(--balance-muted, #596560);
+  font-size: 11px;
+}
+.extreme,
+.amount {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.extreme {
+  font-weight: 500;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.crosshair {
+  inset-block: 0;
+  border-left: 1px dashed;
+  opacity: 0.5;
+}
+.tooltip {
+  z-index: 10;
+  max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--balance-card, white);
+  padding: 6px 10px;
+  box-shadow: 0 8px 24px -6px #0005;
+}
+.amount {
+  font-size: 13px;
+  font-weight: 700;
+}
+.date {
+  font-size: 10px;
+}
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.controls {
+  position: relative;
+  display: flex;
+  margin: 12px auto 0;
+  max-width: 360px;
+  gap: 4px;
+}
+.pill {
+  inset-block: 0;
+  left: 0;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.1;
+}
+.button {
+  flex: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pill {
+    transition: transform 380ms cubic-bezier(0.34, 1.16, 0.5, 1);
+  }
+  .button {
+    transition: transform 200ms;
+  }
+  .button:active {
+    transform: scale(0.94);
+  }
+}
+.demo {
+  display: flex;
+  width: 100%;
+  min-height: 340px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}

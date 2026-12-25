@@ -543,3 +543,33 @@ input::placeholder {
     font-size: 16px;
   }
 }
+
+.balance-preview {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  color-scheme: dark;
+  background: #101815;
+  --ink: #f1faf5;
+  --action: #50da98;
+  --rule: #344640;
+  --mint: #253630;
+  --balance-card: #192620;
+  --balance-muted: #acbbb5;
+  --chart-down: #ff8585;
+}
+.balance-chart {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+}
+.balance-chart button {
+  justify-content: center;
+  padding: 0;
+  color: var(--balance-muted, #596560);
+  font-size: 12px;
+  border-radius: 999px;
+}
+.balance-chart button[aria-pressed="true"] {
+  color: var(--ink);
+}

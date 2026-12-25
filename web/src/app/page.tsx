@@ -1,4 +1,6 @@
 "use client";
+import BalanceChartPro from "@/components/ui/balance-chart";
+import { usd } from "@/lib/usd";
 import { useState, useEffect } from "react";
 import {
   Ellipsis,
@@ -63,8 +65,6 @@ const categories = [
   "Entertainment",
   "Work",
 ];
-const usd = (n: number) =>
-  (n / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const local = (date: Date) =>
   new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 function seed(today: string) {
@@ -287,9 +287,17 @@ export default function Home() {
     );
   const end = local(new Date(date.getFullYear(), date.getMonth() + 1, 0));
   const balances = until(end < today ? end : today);
-  const history = Array.from({ length: 6 }, (_, i) =>
-    sum(until(shift(i - 5) + "-31" < today ? shift(i - 5) + "-31" : today)),
-  );
+  const history = Array.from({ length: 6 }, (_, i) => {
+    const last = new Date(date.getFullYear(), date.getMonth() + i - 4, 0, 12);
+    const cutoff = local(last) < today ? local(last) : today;
+    return {
+      label: last.toLocaleString("en-US", { month: "short" }),
+      date: new Date(cutoff + "T12:00").toLocaleDateString("en-US", {
+        dateStyle: "medium",
+      }),
+      cents: sum(until(cutoff)),
+    };
+  });
   const days = new Date(end + "T12:00").getDate();
   const daily = Array<number>(days).fill(0);
   for (const entry of current) {
@@ -654,15 +662,7 @@ export default function Home() {
               <article className="hero">
                 <h2>Net worth</h2>
                 <b>{usd(sum(balances))}</b>
-                <Trend
-                  values={history}
-                  labels={history.map((_, i) =>
-                    new Date(shift(i - 5) + "-01T12:00").toLocaleString(
-                      "en-US",
-                      { month: "short" },
-                    ),
-                  )}
-                />
+                <BalanceChartPro series={history} className="mx-auto my-4" />
                 <section>
                   {["Income", "Spending", "Net cash flow"].map((label, i) => (
                     <div key={label}>
