@@ -1,10 +1,10 @@
 @import "tailwindcss";
 :root {
-  --ink: #123f36;
+  --ink: #202c29;
   --action: #126e54;
-  --mint: #def5eb;
-  --rule: #dce5df;
-  --paper: #f8f9f5;
+  --mint: #e0eee8;
+  --rule: #ececea;
+  --paper: #f6f5f2;
 }
 body {
   background: var(--paper);
@@ -16,9 +16,9 @@ body {
 aside {
   position: fixed;
   inset: 0 auto 0 0;
-  background: white;
-  width: 224px;
-  padding: 32px 18px;
+  background: var(--paper);
+  width: 214px;
+  padding: 24px 14px;
   border-right: 1px solid #e4ebe8;
   overflow: auto;
 }
@@ -34,7 +34,7 @@ strong {
   font-size: 26px;
   letter-spacing: -1px;
   padding: 0 12px;
-  margin-bottom: 44px;
+  margin-bottom: 28px;
 }
 button {
   cursor: pointer;
@@ -57,7 +57,7 @@ button:disabled {
 nav button {
   width: 100%;
   padding: 14px;
-  color: #566561;
+  color: #36423e;
   margin-bottom: 5px;
   gap: 13px;
 }
@@ -66,16 +66,16 @@ footer {
 }
 main {
   margin: auto;
-  padding: 40px 4%;
+  padding: 24px 2%;
   max-width: 1500px;
-  padding-left: calc(224px + 4%);
+  padding-left: calc(214px + 2%);
 }
 header {
-  margin-bottom: 30px;
+  margin-bottom: 18px;
   flex-wrap: wrap;
 }
 h1 {
-  font-size: 32px;
+  font-size: 26px;
   letter-spacing: -1px;
   font-weight: bold;
   margin-right: auto;
@@ -90,7 +90,7 @@ header section {
 .primary {
   background: var(--action);
   color: white;
-  padding: 13px 17px;
+  padding: 10px 15px;
 }
 .primary:hover {
   background: #145340;
@@ -98,64 +98,182 @@ header section {
 }
 .gridbox {
   display: grid;
-  grid-template-columns: 1.12fr 1fr;
-  gap: 22px;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
   align-items: start;
 }
 article,
 dialog {
   background: white;
-  border: 1px solid #e2e9e6;
-  padding: 26px;
-  border-radius: 16px;
+  box-shadow:
+    0 2px 5px #302a2010,
+    0 1px 2px #302a2008;
+  padding: 20px 24px;
+  border-radius: 12px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 article:only-child {
   grid-column: 1/-1;
 }
-.hero {
-  background: #123f36;
-  color: white;
+.hero,
+.summary {
   align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  border: none;
+  position: relative;
+}
+.summary {
+  grid-column: 1/-1;
+}
+.summary > h2,
+.hero > h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #596560;
 }
 b {
-  font-size: clamp(32px, 3vw, 50px);
-  letter-spacing: -1px;
-  margin: 8px 0;
+  display: block;
+  font-size: clamp(28px, 3vw, 38px);
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.hero b {
+  font-size: 26px;
 }
 .chart {
-  display: flex;
-  align-items: end;
-  flex: 1;
-  justify-content: space-around;
-  text-align: center;
-  color: #c1e6d9;
+  color: #008f98;
   font-size: 12px;
-  margin: 20px 0;
+  position: relative;
+  margin: 10px 0 16px;
 }
-.chart div div {
-  background: #559783;
-  width: 32px;
-  border-radius: 7px;
-  margin-bottom: 6px;
+.plot {
+  position: relative;
+  height: 150px;
 }
-.chart div:last-child div {
-  background: #a0efbf;
+.plot > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--rule) 0 1px,
+    transparent 1px 33.33%
+  );
 }
-.hero section {
-  border-top: 1px solid #ffffff35;
-  padding-top: 18px;
+.chart small {
+  display: none;
+  position: absolute;
+  transform: translateX(-50%);
+  margin-bottom: 12px;
+  width: 148px;
+  text-align: center;
+  background: var(--ink);
+  color: white;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.chart input {
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 150px;
+  opacity: 0;
+  cursor: crosshair;
+  padding: 0;
+  margin: 0;
+}
+.chart:has(input:focus-visible) svg {
+  outline: 2px solid var(--action);
+}
+.chart:has(input:is(:hover, :focus)) small {
+  display: block;
+}
+.chart:has(input:is(:hover, :focus)) .marker {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.axis {
+  position: relative;
+  height: 24px;
+  color: #596560;
+}
+.axis div {
+  white-space: nowrap;
+  position: absolute;
+  transform: translateX(-50%);
+}
+.axis div:first-child {
+  transform: none;
+}
+.axis div:last-child {
+  transform: translateX(-100%);
+}
+.summary .axis div:not(:nth-child(5n + 1), :last-child),
+.summary .axis div:nth-child(n + 26):not(:last-child) {
+  display: none;
+}
+.demo {
+  display: none;
+}
+.bill-note {
+  font-size: 14px;
+  color: #465d54;
+  margin-top: 4px;
+}
+.chart table {
+  width: 100%;
+  font-size: 14px;
+  color: var(--ink);
+}
+.chart th {
+  text-align: left;
+}
+.chart td,
+.chart th:last-child:not(:first-child) {
+  text-align: right;
+}
+button.limit {
+  display: block;
+  width: 100%;
+  color: var(--ink);
+  padding: 4px 0;
+  text-align: left;
+}
+.hero > section,
+.summary > section {
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+  color: #596560;
   font-size: 13px;
-  color: #c1e6d9;
   flex-wrap: wrap;
 }
-.hero section h2 {
-  color: white;
-  margin-top: 6px;
+:is(.hero, .summary) > section > div {
+  flex: 1;
+  min-width: fit-content;
+}
+:is(.hero, .summary) section h2 {
+  color: var(--ink);
+  margin-top: 2px;
+}
+details {
+  color: var(--ink);
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--action);
+  display: list-item;
+  width: fit-content;
 }
 section {
   justify-content: space-between;
@@ -186,7 +304,7 @@ span {
 }
 .track,
 progress {
-  height: 8px;
+  height: 6px;
   background: var(--rule);
   border-radius: 9px;
   margin-top: 9px;
@@ -194,7 +312,12 @@ progress {
   overflow: hidden;
   accent-color: #179569;
 }
-.track div {
+.track,
+.track > span {
+  display: block;
+  margin-left: 0;
+}
+.track > span {
   height: 100%;
   border-radius: 9px;
 }
@@ -213,7 +336,7 @@ progress {
 i {
   background: #e2f4ed;
   padding: 10px;
-  border-radius: 13px;
+  border-radius: 50%;
 }
 dialog {
   margin: auto;
@@ -262,7 +385,7 @@ button {
   min-height: 44px;
 }
 nav button {
-  padding: 12px;
+  padding: 10px 12px;
   font-weight: 500;
 }
 nav .active {
@@ -287,11 +410,15 @@ footer {
 .line div {
   min-width: 0;
 }
-.limit section {
+.limit-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: inherit;
   font-weight: 600;
   flex-wrap: wrap;
 }
-.limit span {
+.limit-row > span {
   font-weight: 400;
   text-align: right;
 }
@@ -305,48 +432,21 @@ em {
   grid-column: 1/-1;
   width: 100%;
 }
-.summary {
-  background: var(--ink);
-  color: white;
-  display: flex;
-  flex-direction: column;
-  align-self: stretch;
-}
-.summary b {
-  font-size: clamp(32px, 4vw, 60px);
-  letter-spacing: -0.04em;
-  margin: 12px 0 auto;
-}
-.summary section {
-  padding: 20px 0;
-  border-block: 1px solid #ffffff40;
-  flex-wrap: wrap;
-  color: #c1e6d9;
-  font-size: 14px;
-  margin-top: 22px;
-}
-.summary section h2 {
-  color: white;
-  margin-top: 5px;
-}
-summary {
-  cursor: pointer;
-  color: #bbf4d9;
-  font-weight: 600;
-  padding-top: 16px;
-}
-details {
-  font-size: 14px;
-  line-height: 1.6;
-}
-summary:focus-visible {
-  outline-color: white;
-}
 input::placeholder {
   color: #586b66;
 }
 @media (max-width: 760px) {
+  .demo {
+    display: block;
+    color: #465d54;
+    margin-bottom: 6px;
+  }
+  .summary .axis div:nth-child(even):not(:last-child),
+  .summary .axis div:nth-child(21):not(:last-child) {
+    display: none;
+  }
   aside {
+    background: white;
     inset: auto 0 0;
     width: auto;
     padding: 5px 0 calc(5px + env(safe-area-inset-bottom));
@@ -409,6 +509,7 @@ input::placeholder {
   }
   header section {
     font-size: 13px;
+    min-width: 156px;
     flex: 1;
     justify-content: space-between;
   }
@@ -418,6 +519,12 @@ input::placeholder {
   .primary {
     padding: 10px;
     font-size: 13px;
+  }
+  .limit-row {
+    gap: 6px;
+  }
+  .limit-row > span {
+    font-size: 12px;
   }
   article section {
     flex-wrap: wrap;

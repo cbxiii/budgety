@@ -20,6 +20,7 @@ import {
   Music,
   Briefcase,
   Layers,
+  PiggyBank,
   CalendarDays,
 } from "lucide-react";
 
@@ -106,12 +107,126 @@ function seed(today: string) {
 }
 type Data = ReturnType<typeof seed>;
 const key = "budgety-demo-v1";
+function Trend({ values, labels }: { values: number[]; labels: string[] }) {
+  const [cursor, setCursor] = useState(0);
+  const active = Math.min(cursor, values.length - 1);
+  const daily = labels.length > 6;
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const points = values.map((amount, i) => ({
+    x: (1000 * i) / (labels.length - 1),
+    y: high === low ? 70 : 125 - (110 * (amount - low)) / (high - low),
+  }));
+  const path = points
+    .map(({ x, y }, i) => (i ? "L" : "M") + x + "," + y)
+    .join(" ");
+  return (
+    <div className="chart">
+      <div className="plot">
+        <svg
+          viewBox="0 0 1000 140"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="wash" x2="0" y2="1">
+              <stop stopColor="currentColor" stopOpacity=".26" />
+              <stop offset="1" stopColor="currentColor" stopOpacity=".02" />
+            </linearGradient>
+          </defs>
+          <path d={path + ` L${points.at(-1)!.x},140 H0 Z`} fill="url(#wash)" />
+
+          <path
+            d={path}
+            fill="none"
+            stroke="currentColor"
+            strokeLinejoin="round"
+            strokeWidth="3"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <div
+          className="marker"
+          aria-hidden="true"
+          style={{
+            left: points[active].x / 10 + "%",
+            top: points[active].y / 1.4 + "%",
+          }}
+        />
+        <small
+          aria-hidden="true"
+          style={{
+            left: `clamp(74px, ${points[active].x / 10}%, 100% - 74px)`,
+            bottom: (1 - points[active].y / 140) * 100 + "%",
+          }}
+        >
+          {labels[active]} · {usd(values[active])}
+        </small>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={values.length - 1}
+        value={active}
+        aria-label={daily ? "Daily budget remaining" : "Monthly net worth"}
+        aria-valuetext={labels[active] + " " + usd(values[active])}
+        style={{ width: points.at(-1)!.x / 10 + "%" }}
+        onPointerMove={(event) => {
+          if (event.pointerType !== "mouse") return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          setCursor(
+            Math.max(
+              0,
+              Math.min(
+                values.length - 1,
+                Math.round(
+                  ((event.clientX - bounds.left) / bounds.width) *
+                    (values.length - 1),
+                ),
+              ),
+            ),
+          );
+        }}
+        onChange={(event) => setCursor(event.target.valueAsNumber)}
+      />
+      <div className="axis" aria-hidden="true">
+        {labels.map((label, i) => (
+          <div key={i} style={{ left: (100 * i) / (labels.length - 1) + "%" }}>
+            {label}
+          </div>
+        ))}
+      </div>
+      {daily && (
+        <details>
+          <summary>Daily balances</summary>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Budget remaining</th>
+              </tr>
+            </thead>
+            <tbody>
+              {values.map((value, i) => (
+                <tr key={i}>
+                  <th scope="row">{labels[i]}</th>
+                  <td>{usd(value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
+    </div>
+  );
+}
 export default function Home() {
   const [data, set] = useState<Data>();
   const [month, select] = useState("");
   const [page, go] = useState(0);
   const [modal, open] = useState("");
   const [edit, index] = useState(-1);
+  const [categoryFilter, filterCategory] = useState<number | null>(null);
   const [query, search] = useState("");
   const [error, warn] = useState("");
   useEffect(() => {
@@ -175,6 +290,23 @@ export default function Home() {
   const history = Array.from({ length: 6 }, (_, i) =>
     sum(until(shift(i - 5) + "-31" < today ? shift(i - 5) + "-31" : today)),
   );
+  const days = new Date(end + "T12:00").getDate();
+  const daily = Array<number>(days).fill(0);
+  for (const entry of current) {
+    if (entry.type === "Expense" || entry.type === "Refund")
+      daily[Number(entry.date.slice(-2)) - 1] +=
+        entry.type === "Expense" ? entry.amount : -entry.amount;
+  }
+  const trend = [sum(plan)];
+  for (const change of daily) trend.push(trend[trend.length - 1] - change);
+  const monthName = date.toLocaleString("en-US", { month: "short" });
+  const thisMonth = today.slice(0, 7);
+  const observed =
+    month < thisMonth
+      ? days
+      : month === thisMonth
+        ? Number(today.slice(-2))
+        : 0;
   const row = entries[edit];
   function save(next: Data) {
     try {
@@ -182,8 +314,12 @@ export default function Home() {
       set(next);
       open("");
       warn("");
+      return true;
     } catch {
-      warn("Browser storage unavailable. Changes could not be saved.");
+      warn(
+        "Couldn’t save. Free up browser storage or allow site data, then try again.",
+      );
+      return false;
     }
   }
   function show(title: string, i = -1) {
@@ -246,6 +382,7 @@ export default function Home() {
                   setMore(false);
                   window.scrollTo(0, 0);
                   search("");
+                  filterCategory(null);
                 }}
               >
                 <Icon size={19} />
@@ -274,6 +411,9 @@ export default function Home() {
           if (e.key === "Escape") setMore(false);
         }}
       >
+        <small className="demo">
+          Demo · Fictional data · Saved in this browser only
+        </small>
         <header>
           <h1>{menu[page]}</h1>
           {page < 7 && (
@@ -296,6 +436,9 @@ export default function Home() {
               {page === 2 ? "Edit limits" : "Add " + action.toLowerCase()}
             </button>
           )}
+          {page < 7 && month !== thisMonth && (
+            <button onClick={() => select(thisMonth)}>This month</button>
+          )}
         </header>
         {error && !modal && <p role="alert">{error}</p>}
         <div className="gridbox">
@@ -303,6 +446,25 @@ export default function Home() {
             <article className="summary">
               <h2>Budget remaining</h2>
               <b>{usd(remaining)}</b>
+              <p className="bill-note">
+                {due
+                  ? `${usd(due)} in bills still due. We’ll subtract that amount when you confirm payment.`
+                  : "No bills left to confirm this month."}
+              </p>
+              <details>
+                <summary>How it’s calculated</summary>
+                We subtract spending after refunds from your category limits.
+                Bills count only after you confirm them.
+              </details>
+              {overview && (
+                <Trend
+                  key={month}
+                  values={trend.slice(0, observed + 1)}
+                  labels={trend.map((_, i) =>
+                    i === 0 ? "Start" : monthName + " " + i,
+                  )}
+                />
+              )}
               <section>
                 <div>
                   Planned<h2>{usd(sum(plan))}</h2>
@@ -314,48 +476,7 @@ export default function Home() {
                   Bills due<h2>{usd(due)}</h2>
                 </div>
               </section>
-              <details>
-                <summary>How is this calculated?</summary>We subtract spending
-                after refunds from your category limits. Bills count only after
-                you confirm them.
-              </details>
             </article>
-          )}
-          {(overview || page === 6) && (
-            <>
-              <article className="hero">
-                <h2>Net worth</h2>
-                <b>{usd(sum(balances))}</b>
-                <div className="chart">
-                  {history.map((v, i) => (
-                    <div key={i}>
-                      <div
-                        style={{
-                          height:
-                            12 +
-                            (70 * (v - Math.min(...history))) /
-                              (Math.max(...history) - Math.min(...history) ||
-                                1),
-                        }}
-                        title={usd(v)}
-                      />
-                      {new Date(shift(i - 5) + "-01T12:00").toLocaleString(
-                        "en-US",
-                        { month: "short" },
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <section>
-                  {["Income", "Spending", "Net cash flow"].map((label, i) => (
-                    <div key={label}>
-                      {label}
-                      <h2>{usd([income, sum(spent), net][i])}</h2>
-                    </div>
-                  ))}
-                </section>
-              </article>
-            </>
           )}
           {[0, 2, 6].includes(page) && (
             <article>
@@ -367,8 +488,25 @@ export default function Home() {
               {plan.map((limit, i) => {
                 const Icon = symbols[i];
                 return (
-                  <div className="limit" key={i}>
-                    <section>
+                  <button
+                    className="limit"
+                    key={i}
+                    aria-label={
+                      categories[i] +
+                      ", " +
+                      usd(spent[i]) +
+                      " spent of " +
+                      usd(limit) +
+                      ". View transactions"
+                    }
+                    onClick={() => {
+                      filterCategory(i);
+                      search("");
+                      go(1);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <span className="limit-row">
                       <i style={{ background: colors[i] + "35" }}>
                         <Icon size={18} />
                       </i>
@@ -379,9 +517,9 @@ export default function Home() {
                         )}
                         {usd(spent[i])} spent of {usd(limit)}
                       </span>
-                    </section>
-                    <div className="track">
-                      <div
+                    </span>
+                    <span className="track">
+                      <span
                         style={{
                           width:
                             Math.max(
@@ -391,8 +529,8 @@ export default function Home() {
                           background: spent[i] > limit ? "#dc5555" : colors[i],
                         }}
                       />
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 );
               })}
               {page === 2 && (
@@ -430,19 +568,41 @@ export default function Home() {
                   />
                 )}
               </section>
+              {page === 1 && categoryFilter !== null && (
+                <button onClick={() => filterCategory(null)}>
+                  {categories[categoryFilter]} × Clear filter
+                </button>
+              )}
               {current.length === 0 && <p>No transactions this month.</p>}
+              {page === 1 &&
+                categoryFilter !== null &&
+                current.length > 0 &&
+                !current.some(
+                  (e) =>
+                    e.category === categoryFilter &&
+                    ["Expense", "Refund"].includes(e.type),
+                ) && <p>No spending in this category this month.</p>}
               {current
-                .filter((e) =>
-                  [
-                    e.name,
-                    e.type,
-                    categories[e.category],
-                    accounts[e.account].name,
-                    e.date,
-                  ]
-                    .join(" ")
-                    .toLowerCase()
-                    .includes(query.toLowerCase()),
+                .filter(
+                  (e) =>
+                    overview ||
+                    categoryFilter === null ||
+                    (e.category === categoryFilter &&
+                      ["Expense", "Refund"].includes(e.type)),
+                )
+                .filter(
+                  (e) =>
+                    overview ||
+                    [
+                      e.name,
+                      e.type,
+                      categories[e.category],
+                      accounts[e.account].name,
+                      e.date,
+                    ]
+                      .join(" ")
+                      .toLowerCase()
+                      .includes(query.toLowerCase()),
                 )
                 .sort((a, b) => b.date.localeCompare(a.date))
                 .slice(0, overview ? 5 : undefined)
@@ -463,7 +623,11 @@ export default function Home() {
                           {e.type === "Transfer"
                             ? "Transfer"
                             : categories[e.category]}{" "}
-                          · {e.date.slice(5)}
+                          ·{" "}
+                          {new Date(e.date + "T12:00").toLocaleDateString(
+                            "en-US",
+                            { month: "short", day: "numeric" },
+                          )}
                         </small>
                       </div>
                       <span
@@ -485,6 +649,31 @@ export default function Home() {
                 })}
             </article>
           )}
+          {(overview || page === 6) && (
+            <>
+              <article className="hero">
+                <h2>Net worth</h2>
+                <b>{usd(sum(balances))}</b>
+                <Trend
+                  values={history}
+                  labels={history.map((_, i) =>
+                    new Date(shift(i - 5) + "-01T12:00").toLocaleString(
+                      "en-US",
+                      { month: "short" },
+                    ),
+                  )}
+                />
+                <section>
+                  {["Income", "Spending", "Net cash flow"].map((label, i) => (
+                    <div key={label}>
+                      {label}
+                      <h2>{usd([income, sum(spent), net][i])}</h2>
+                    </div>
+                  ))}
+                </section>
+              </article>
+            </>
+          )}
           {[0, 3, 6].includes(page) && (
             <article>
               <section>
@@ -494,7 +683,7 @@ export default function Home() {
               {accounts.map((a, i) => (
                 <section className="line" key={i}>
                   <i>
-                    <Landmark size={19} />
+                    {i === 1 ? <PiggyBank size={19} /> : <Landmark size={19} />}
                   </i>
                   {a.name}
                   <span>{usd(balances[i])}</span>
@@ -558,7 +747,7 @@ export default function Home() {
           {overview && data.tips && (
             <article>
               <h2>Budget tip</h2>
-              <p>
+              <p style={{ textWrap: "pretty" }}>
                 {spent.some((v, i) => v > plan[i])
                   ? "You’re over a category limit. Review spending before moving money from another category."
                   : articles[5][1]}
@@ -631,7 +820,7 @@ export default function Home() {
               <button
                 onClick={() => {
                   if (confirm("Replace all demo edits with sample data?")) {
-                    save(seed(today));
+                    if (!save(seed(today))) return;
                     select(today.slice(0, 7));
                     go(0);
                   }
@@ -709,20 +898,23 @@ export default function Home() {
                 to,
                 category: type === "Income" ? 5 : +read("category"),
               };
-              save({
-                ...data,
-                entries: [
-                  entry,
-                  ...entries.filter((_, i) => bill || i !== edit),
-                ],
-                bills: bills.map((b) =>
-                  b === bill ? { ...b, paid: [...b.paid, month] } : b,
-                ),
-              });
-              select(entry.date.slice(0, 7));
+              if (
+                save({
+                  ...data,
+                  entries: [
+                    entry,
+                    ...entries.filter((_, i) => bill || i !== edit),
+                  ],
+                  bills: bills.map((b) =>
+                    b === bill ? { ...b, paid: [...b.paid, month] } : b,
+                  ),
+                })
+              )
+                select(entry.date.slice(0, 7));
             }}
           >
             <h2>{modal}</h2>
+            <small>Use fictional data only. Edits stay in this browser.</small>
             {modal === "Budget" ? (
               plan.map((v, i) => (
                 <label key={i}>
