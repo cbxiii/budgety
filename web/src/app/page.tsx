@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import {
+  Ellipsis,
   LayoutDashboard,
   ArrowLeftRight,
   Wallet,
@@ -125,6 +126,7 @@ export default function Home() {
       }
     });
   }, []);
+  const [more, setMore] = useState(false);
   if (!data) return <main>Loading Budgety…</main>;
   const { accounts, entries, limits, goals, bills } = data;
   const today = local(new Date());
@@ -145,6 +147,10 @@ export default function Home() {
   );
   const income = sum(
     current.filter((e) => e.type === "Income").map((e) => e.amount),
+  );
+  const remaining = sum(plan) - sum(spent);
+  const due = sum(
+    bills.filter((b) => !b.paid.includes(month)).map((b) => b.amount),
   );
   const net = income - sum(spent);
   const until = (day: string) =>
@@ -227,15 +233,18 @@ export default function Home() {
           <Layers color="#14835e" size={31} />
           Budgety
         </strong>
-        <nav>
+        <nav aria-label="Main" data-open={more}>
           {menu.map((label, i) => {
             const Icon = icons[i];
             return (
               <button
                 key={label}
+                aria-current={page === i ? "page" : undefined}
                 className={page === i ? "active" : ""}
                 onClick={() => {
                   go(i);
+                  setMore(false);
+                  window.scrollTo(0, 0);
                   search("");
                 }}
               >
@@ -244,6 +253,14 @@ export default function Home() {
               </button>
             );
           })}
+          <button
+            className={page > 2 || more ? "more active" : "more"}
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
+          >
+            <Ellipsis size={19} />
+            More
+          </button>
         </nav>
         <footer>
           Demo workspace
@@ -251,7 +268,12 @@ export default function Home() {
           <small>Fictional data · Local only</small>
         </footer>
       </aside>
-      <main>
+      <main
+        onClick={() => setMore(false)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setMore(false);
+        }}
+      >
         <header>
           <h1>{menu[page]}</h1>
           {page < 7 && (
@@ -277,6 +299,28 @@ export default function Home() {
         </header>
         {error && !modal && <p role="alert">{error}</p>}
         <div className="gridbox">
+          {(overview || page === 2) && (
+            <article className="summary">
+              <h2>Budget remaining</h2>
+              <b>{usd(remaining)}</b>
+              <section>
+                <div>
+                  Planned<h2>{usd(sum(plan))}</h2>
+                </div>
+                <div>
+                  Spent<h2>{usd(sum(spent))}</h2>
+                </div>
+                <div>
+                  Bills due<h2>{usd(due)}</h2>
+                </div>
+              </section>
+              <details>
+                <summary>How is this calculated?</summary>We subtract spending
+                after refunds from your category limits. Bills count only after
+                you confirm them.
+              </details>
+            </article>
+          )}
           {(overview || page === 6) && (
             <>
               <article className="hero">
@@ -319,29 +363,38 @@ export default function Home() {
                 <h2>Monthly budget</h2>
                 <button onClick={() => show("Budget")}>Edit limits</button>
               </section>
-              <p>{usd(sum(plan) - sum(spent))} remaining</p>
-              {plan.map((limit, i) => (
-                <div className="limit" key={i}>
-                  <section>
-                    {categories[i]}
-                    <span>
-                      {usd(spent[i])} / {usd(limit)}
-                    </span>
-                  </section>
-                  <div className="track">
-                    <div
-                      style={{
-                        width:
-                          Math.max(
-                            0,
-                            Math.min(100, (100 * spent[i]) / (limit || 1)),
-                          ) + "%",
-                        background: spent[i] > limit ? "#dc5555" : colors[i],
-                      }}
-                    />
+              {page === 6 && <p>{usd(remaining)} remaining</p>}
+              {plan.map((limit, i) => {
+                const Icon = symbols[i];
+                return (
+                  <div className="limit" key={i}>
+                    <section>
+                      <i style={{ background: colors[i] + "35" }}>
+                        <Icon size={18} />
+                      </i>
+                      {categories[i]}
+                      <span>
+                        {spent[i] > limit && (
+                          <em>{usd(spent[i] - limit)} over</em>
+                        )}
+                        {usd(spent[i])} spent of {usd(limit)}
+                      </span>
+                    </section>
+                    <div className="track">
+                      <div
+                        style={{
+                          width:
+                            Math.max(
+                              0,
+                              Math.min(100, (100 * spent[i]) / (limit || 1)),
+                            ) + "%",
+                          background: spent[i] > limit ? "#dc5555" : colors[i],
+                        }}
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               {page === 2 && (
                 <button
                   onClick={() => {
@@ -370,6 +423,7 @@ export default function Home() {
                   <button onClick={() => go(1)}>View all →</button>
                 ) : (
                   <input
+                    aria-label="Search"
                     placeholder="Search"
                     value={query}
                     onChange={(e) => search(e.target.value)}
@@ -470,7 +524,11 @@ export default function Home() {
                       {usd(g.balance)} / {usd(g.target)}
                     </span>
                   </section>
-                  <progress value={g.balance} max={g.target} />
+                  <progress
+                    aria-label={g.name}
+                    value={g.balance}
+                    max={g.target}
+                  />
                   <button onClick={() => show("Contribution", i)}>
                     + Allocate
                   </button>
@@ -483,7 +541,8 @@ export default function Home() {
               <h2>Monthly bills</h2>
               {bills.map((b, i) => (
                 <section className="line" key={i}>
-                  {b.name} · {b.day} · {usd(b.amount)}
+                  {b.name} · Day {b.day}
+                  <span>{usd(b.amount)}</span>
                   <button
                     disabled={
                       b.paid.includes(month) || month > today.slice(0, 7)
@@ -512,6 +571,7 @@ export default function Home() {
           {page === 7 && (
             <>
               <input
+                aria-label="Search"
                 placeholder="Search lessons"
                 value={query}
                 onChange={(e) => search(e.target.value)}
