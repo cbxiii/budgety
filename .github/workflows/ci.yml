@@ -78,6 +78,16 @@ jobs:
         run: npm run db:smoke
         working-directory: web
 
+      - name: Verify ledger behavior
+        working-directory: web
+        env:
+          LEDGER_TEST_DATABASE: disposable
+        run: npm run test:ledger
+
+      - name: Validate REST schemas and examples
+        working-directory: web
+        run: npm run api:check
+
       - name: Type check
         run: npx tsc --noEmit
         working-directory: web

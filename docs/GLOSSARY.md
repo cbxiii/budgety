@@ -81,3 +81,10 @@
 - Curated article and tip rule are product content, not shared access to any individual user's financial records.
 
 See the [PRD calculation definitions and unresolved details](PRD.md#6-financial-rules-and-reporting-invariants). Avoid using “balance,” “savings,” “remaining” or “income” without a qualifier if they could be confused in a particular interface.
+
+### Ledger terminology
+
+- A posting records one transaction. A transfer owns two entries with opposite signed net-worth changes and one shared date.
+- A linked refund inherits the purchase category and reduces spending on its own effective date. An unlinked refund has an explicit expense category.
+- Rebaselining explicitly replaces the opening date and opening amount before recording earlier history.
+- A revision identifies a record version. Financial changes invalidate an account's previous reconciliation for archive purposes.
