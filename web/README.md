@@ -1,4 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Budgety web application
+
+The web app is a Next.js modular monolith. Product/domain behavior belongs in `src/modules`; keep route and UI code as adapters around those modules. See [`src/modules/README.md`](src/modules/README.md) and the [REST v1 contract](../docs/api/v1.md) before adding routes.
+
+## Local setup
+
+Requirements: Node.js 24 and Docker Compose.
+
+```bash
+npm ci
+cp .env.example .env
+npm run db:setup
+npm run db:smoke
+npm run dev
+```
+
+The local PostgreSQL credentials in `.env.example` are for loopback development only. Never reuse them outside local development. `db:setup` starts PostgreSQL, generates Prisma Client, applies committed migrations, and inserts an idempotent fictional workspace. The seed command refuses to run when `NODE_ENV=production`.
+
+Useful database commands:
+
+```bash
+npm run db:up
+npm run db:migrate -- --name describe_change
+npm run db:deploy
+npm run db:seed
+npm run db:down
+```
+
+Use `db:migrate` to create a migration during local development and commit the generated migration. Deployment environments apply committed migrations with `db:deploy`. Do not use `prisma db push` as a substitute for reviewed migrations.
 
 ## Getting Started
 

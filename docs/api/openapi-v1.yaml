@@ -1,0 +1,85 @@
+openapi: 3.1.0
+info:
+  title: Budgety REST API
+  version: 1.0.0
+  description: >-
+    Shared versioned REST schemas. Endpoint operations are added here only
+    after their ownership, validation, and side-effect contracts are reviewed.
+servers:
+  - url: /api/v1
+paths: {}
+components:
+  schemas:
+    RequestId:
+      type: string
+      minLength: 1
+      maxLength: 128
+      description: Opaque random identifier with no user or financial data.
+    ErrorDetail:
+      type: object
+      additionalProperties: false
+      required: [field, code]
+      properties:
+        field:
+          type: string
+          description: Safe request field path; submitted values are never echoed.
+        code:
+          type: string
+          description: Stable machine-readable validation code.
+    ApiError:
+      type: object
+      additionalProperties: false
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_REQUEST
+            - UNAUTHENTICATED
+            - FORBIDDEN
+            - NOT_FOUND
+            - CONFLICT
+            - REQUEST_TOO_LARGE
+            - VALIDATION_FAILED
+            - RATE_LIMITED
+            - INTERNAL_ERROR
+        message:
+          type: string
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          $ref: "#/components/schemas/ApiError"
+    ResponseMeta:
+      type: object
+      additionalProperties: false
+      required: [requestId]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+    SuccessEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          description: Endpoint-specific response data.
+        meta:
+          $ref: "#/components/schemas/ResponseMeta"
+    UsdCents:
+      type: integer
+      minimum: -9007199254740991
+      maximum: 9007199254740991
+      description: USD cents as a safe JSON integer; each endpoint defines allowed signs.
+    EffectiveDate:
+      type: string
+      format: date
+      pattern: '^\\d{4}-\\d{2}-\\d{2}$'
+      description: User-local financial calendar date in YYYY-MM-DD form.

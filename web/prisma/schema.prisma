@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model UserIdentity {
+  id             String    @id @default(cuid())
+  providerUserId String    @unique
+  workspace      Workspace?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Workspace {
+  id        String       @id @default(cuid())
+  ownerId   String       @unique
+  owner     UserIdentity @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  timeZone  String       @default("UTC")
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
