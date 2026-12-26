@@ -1,9 +1,10 @@
+import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
-  throw new Error("DATABASE_URL is required. Copy .env.example to .env.");
+  throw new Error("Set DATABASE_URL in web/.env or your shell before running db:smoke.");
 }
 
 const prisma = new PrismaClient({

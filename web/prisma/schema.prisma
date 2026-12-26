@@ -24,6 +24,7 @@ model Workspace {
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   accounts        Account[]
+  budgets         MonthlyBudget[]
   groups          CategoryGroup[]
   categories      Category[]
   transactions    LedgerTransaction[]
@@ -86,6 +87,7 @@ model CategoryGroup {
 }
 
 model Category {
+  limits       BudgetLimit[]
   id           String              @id @default(cuid())
   workspaceId  String
   workspace    Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -164,4 +166,27 @@ model Reconciliation {
   @@unique([workspaceId, adjustmentId])
   @@unique([workspaceId, id])
   @@index([workspaceId, accountId, accountRevision])
+}
+
+model MonthlyBudget {
+  id          String        @id @default(cuid())
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  month       DateTime      @db.Date
+  limits      BudgetLimit[]
+
+  @@unique([workspaceId, month])
+  @@unique([workspaceId, id])
+}
+
+model BudgetLimit {
+  workspaceId String
+  budgetId    String
+  budget      MonthlyBudget @relation(fields: [workspaceId, budgetId], references: [workspaceId, id], onDelete: Cascade)
+  categoryId  String
+  category    Category      @relation(fields: [workspaceId, categoryId], references: [workspaceId, id], onDelete: Restrict)
+  limitCents  BigInt
+
+  @@id([budgetId, categoryId])
+  @@index([workspaceId, categoryId])
 }
