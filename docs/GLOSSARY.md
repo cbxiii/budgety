@@ -88,3 +88,11 @@ See the [PRD calculation definitions and unresolved details](PRD.md#6-financial-
 - A linked refund inherits the purchase category and reduces spending on its own effective date. An unlinked refund has an explicit expense category.
 - Rebaselining explicitly replaces the opening date and opening amount before recording earlier history.
 - A revision identifies a record version. Financial changes invalidate an account's previous reconciliation for archive purposes.
+
+## Deployment terms
+
+- **Migration history** records which versioned SQL changes ran, in order, with their checksums.
+- **Schema drift** means the live structure differs from the structure reconstructed from applied migrations.
+- **Shared preview** is the private fictional workspace tracking main.
+- **PR branch** is a disposable PostgreSQL copy of shared preview used to try a schema change.
+- **Release** promotes a specific verified main commit to the production URL.

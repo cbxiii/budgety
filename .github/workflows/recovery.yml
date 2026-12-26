@@ -1,0 +1,65 @@
+name: Fictional recovery
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "5 7 * * 0"
+permissions:
+  contents: read
+concurrency:
+  group: budgety-hosted
+  cancel-in-progress: false
+jobs:
+  restore:
+    if: github.ref == 'refs/heads/main'
+    environment: hosted-preview
+    runs-on: ubuntu-latest
+    env:
+      PREVIEW_PROJECT: ${{ vars.PREVIEW_PROJECT }}
+      PRODUCTION_PROJECT: ${{ vars.PRODUCTION_PROJECT }}
+      PREVIEW_BRANCH: ${{ vars.PREVIEW_BRANCH }}
+      PREVIEW_HOST: ${{ vars.PREVIEW_HOST }}
+      PRODUCTION_HOST: ${{ vars.PRODUCTION_HOST }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - working-directory: web
+        run: |
+          npm ci
+          DATABASE_URL=postgresql://localhost/budgety npm run db:generate
+      - name: Record shared fixture
+        working-directory: web
+        env:
+          DIRECT_URL: ${{ secrets.MIGRATION_URL }}
+          EXPECTED_DB_HOST: ${{ vars.PREVIEW_HOST }}
+        run: npx tsx scripts/recovery.ts record
+      - name: Restore to isolated branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: node .github/scripts/neon.mjs create "budgety-restore-$GITHUB_RUN_ID"
+      - name: Verify recovered records
+        working-directory: web
+        run: |
+          test "$EXPECTED_DB_HOST" != "$PREVIEW_HOST"
+          npx tsx scripts/recovery.ts verify
+          psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -c "UPDATE \"Workspace\" SET name='fictional restore probe'"
+          if npx tsx scripts/recovery.ts verify; then exit 1; fi
+      - if: always()
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: node .github/scripts/neon.mjs delete "budgety-restore-$GITHUB_RUN_ID"
+      - name: Verify source and refresh weekly
+        working-directory: web
+        env:
+          DIRECT_URL: ${{ secrets.MIGRATION_URL }}
+          EXPECTED_DB_HOST: ${{ vars.PREVIEW_HOST }}
+        run: |
+          npx tsx scripts/recovery.ts verify
+          if [[ "$GITHUB_EVENT_NAME" = schedule ]]; then
+            export DATABASE_URL="$DIRECT_URL" PREVIEW_DB_HOST="$PREVIEW_HOST" SEED_TARGET=fictional-preview
+            RESET_FICTIONAL=weekly npm run db:seed
+            npm run db:smoke
+          fi

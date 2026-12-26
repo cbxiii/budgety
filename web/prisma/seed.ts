@@ -1,7 +1,10 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 
-if (process.env.NODE_ENV === "production") {
+if (
+  process.env.NODE_ENV === "production" ||
+  process.env.VERCEL_ENV === "production"
+) {
   throw new Error("Fictional seed data is disabled in production.");
 }
 
@@ -10,11 +13,38 @@ if (!connectionString) {
   throw new Error("DATABASE_URL must be set before seeding.");
 }
 
+const target = new URL(connectionString);
+if (
+  !["localhost", "127.0.0.1", "[::1]"].includes(target.hostname) &&
+  !(
+    process.env.SEED_TARGET === "fictional-preview" &&
+    process.env.PREVIEW_DB_HOST === target.hostname &&
+    target.searchParams.get("sslmode") === "verify-full" &&
+    target.hostname.endsWith(".neon.tech")
+  )
+) {
+  throw new Error("Seed target is outside approved fictional environments.");
+}
+
 const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
   await prisma.$transaction(async (tx) => {
+    if (process.env.RESET_FICTIONAL === "weekly") {
+      if (
+        process.env.SEED_TARGET !== "fictional-preview" ||
+        target.hostname !== process.env.PREVIEW_DB_HOST ||
+        target.hostname === process.env.PRODUCTION_HOST ||
+        !target.hostname.endsWith(".neon.tech") ||
+        (await tx.userIdentity.count()) !== 1 ||
+        !(await tx.userIdentity.findUnique({
+          where: { providerUserId: "local-fictional-student" },
+        }))
+      )
+        throw new Error("Reset requires isolated fictional data");
+      await tx.$executeRaw`TRUNCATE "UserIdentity","Workspace","Account","CategoryGroup","Category","LedgerTransaction","LedgerEntry","Reconciliation","MonthlyBudget","BudgetLimit"`;
+    }
     const identity = await tx.userIdentity.upsert({
       where: { providerUserId: "local-fictional-student" },
       update: {},

@@ -17,7 +17,11 @@
     "db:setup": "npm run db:up && npm run db:generate && npm run db:deploy && npm run db:seed",
     "db:smoke": "tsx scripts/db-smoke.ts",
     "test:ledger": "tsx --test scripts/ledger.test.ts",
-    "api:check": "redocly lint ../docs/api/openapi-v1.yaml --config redocly.yaml"
+    "api:check": "redocly lint ../docs/api/openapi-v1.yaml --config redocly.yaml",
+    "db:compare": "tsx scripts/compare.ts",
+    "test:upgrade": "tsx scripts/upgrade.ts",
+    "test:ops": "tsx --test scripts/ops/*.test.ts",
+    "db:environment": "tsx scripts/environment.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

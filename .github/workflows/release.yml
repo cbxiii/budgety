@@ -1,0 +1,170 @@
+name: Release
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: budgety-hosted
+  cancel-in-progress: false
+jobs:
+  candidate:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.validate.outputs.commit }}
+    steps:
+      - id: validate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "$SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs --jq '.jobs[] | select(.name=="release gate") | .conclusion')" = success
+          echo "commit=$SHA" >> "$GITHUB_OUTPUT"
+  preview:
+    needs: candidate
+    if: always() && needs.candidate.result == 'success'
+    environment: hosted-preview
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_PASSWORD: fixture
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.candidate.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - working-directory: web
+        run: |
+          npm ci
+          DATABASE_URL=postgresql://localhost/budgety npm run db:generate
+      - run: npm install --global vercel@69.10.0
+      - id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.candidate.outputs.commit }}
+          TARGET: preview
+          SCRATCH_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres #gitleaks:allow
+          DIRECT_URL: ${{ secrets.MIGRATION_URL }}
+          EXPECTED_DB_HOST: ${{ vars.PREVIEW_HOST }}
+          OTHER_DB_HOST: ${{ vars.PRODUCTION_HOST }}
+          RUNTIME_URL: ${{ secrets.RUNTIME_URL }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          SMOKE_SECRET: ${{ secrets.SMOKE_SECRET }}
+        run: bash .github/scripts/release.sh deploy
+  inspect:
+    needs: [candidate, preview]
+    if: always() && needs.candidate.result == 'success' && needs.preview.result == 'success'
+    environment: production
+    runs-on: ubuntu-latest
+    outputs:
+      review: ${{ steps.run.outputs.review }}
+    services:
+      postgres:
+        image: postgres:17-alpine
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_PASSWORD: fixture
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.candidate.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - working-directory: web
+        run: |
+          npm ci
+          DATABASE_URL=postgresql://localhost/budgety npm run db:generate
+      - id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.candidate.outputs.commit }}
+          TARGET: production
+          SCRATCH_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres #gitleaks:allow
+          DIRECT_URL: ${{ secrets.READ_URL }}
+          EXPECTED_DB_HOST: ${{ vars.PRODUCTION_HOST }}
+          OTHER_DB_HOST: ${{ vars.PREVIEW_HOST }}
+
+        run: bash .github/scripts/release.sh inspect
+  approval:
+    needs: inspect
+    if: needs.inspect.outputs.review == 'true'
+    environment: sensitive-release
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Owner approved sensitive release"
+  publish:
+    needs: [candidate, preview, inspect, approval]
+    if: always() && needs.candidate.result == 'success' && needs.preview.result == 'success' && needs.inspect.result == 'success' && (needs.inspect.outputs.review == 'false' || needs.approval.result == 'success')
+    environment: production
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_PASSWORD: fixture
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.candidate.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - working-directory: web
+        run: |
+          npm ci
+          DATABASE_URL=postgresql://localhost/budgety npm run db:generate
+      - run: npm install --global vercel@69.10.0
+      - id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ needs.candidate.outputs.commit }}
+          TARGET: production
+          SCRATCH_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres #gitleaks:allow
+          DIRECT_URL: ${{ secrets.MIGRATION_URL }}
+          EXPECTED_DB_HOST: ${{ vars.PRODUCTION_HOST }}
+          OTHER_DB_HOST: ${{ vars.PREVIEW_HOST }}
+          RUNTIME_URL: ${{ secrets.RUNTIME_URL }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          APPROVED: ${{ needs.approval.result }}
+          RECOVERY_RUN: ${{ vars.RECOVERY_RUN }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: bash .github/scripts/release.sh deploy
+  report:
+    needs: publish
+    if: always() && needs.publish.result == 'success'
+    permissions:
+      actions: write
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run database.yml --repo "$GITHUB_REPOSITORY" --ref main
+  notify:
+    needs: [candidate, preview, inspect, approval, publish]
+    if: always() && needs.candidate.result == 'success' && needs.publish.result != 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Release stopped. Inspect preview, migration and deployment results."
+          exit 1
