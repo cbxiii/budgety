@@ -20,17 +20,19 @@ jobs:
     services:
       postgres:
         image: postgres:17-alpine
+        ports:
+          - 5432:5432
         env:
           POSTGRES_DB: budgety
           POSTGRES_USER: DB_USER
           POSTGRES_PASSWORD: DB_PASSWORD #gitleaks:allow ephemeral CI fixture
         options: >-
-          --health-cmd "pg_isready -U budgety -d budgety"
+          --health-cmd "pg_isready -U DB_USER -d budgety"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://budgety:budgety_ci_only@localhost:5432/budgety?schema=public #gitleaks:allow ephemeral CI fixture
+      DATABASE_URL: postgresql://DB_USER:DB_PASSWORD@localhost:5432/budgety?schema=public #gitleaks:allow ephemeral CI fixture
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
