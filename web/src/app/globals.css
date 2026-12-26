@@ -61,9 +61,6 @@ nav button {
   margin-bottom: 5px;
   gap: 13px;
 }
-footer {
-  margin: 44px 12px 0;
-}
 main {
   margin: auto;
   padding: 24px 2%;
@@ -219,14 +216,6 @@ b {
 .summary .axis div:not(:nth-child(5n + 1), :last-child),
 .summary .axis div:nth-child(n + 26):not(:last-child) {
   display: none;
-}
-.demo {
-  display: none;
-}
-.bill-note {
-  font-size: 14px;
-  color: #465d54;
-  margin-top: 4px;
 }
 .chart table {
   width: 100%;
@@ -394,10 +383,6 @@ nav .active {
 .more {
   display: none;
 }
-footer {
-  border-top: 1px solid var(--rule);
-  padding-top: 18px;
-}
 .line span {
   text-align: right;
   flex-shrink: 0;
@@ -436,11 +421,6 @@ input::placeholder {
   color: #586b66;
 }
 @media (max-width: 760px) {
-  .demo {
-    display: block;
-    color: #465d54;
-    margin-bottom: 6px;
-  }
   .summary .axis div:nth-child(even):not(:last-child),
   .summary .axis div:nth-child(21):not(:last-child) {
     display: none;
@@ -455,7 +435,6 @@ input::placeholder {
     overflow: visible;
   }
   strong,
-  footer,
   nav button:nth-child(n + 4):not(.more) {
     display: none;
   }

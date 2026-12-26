@@ -4,7 +4,9 @@ import { PrismaClient } from "../src/generated/prisma/client";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
-  throw new Error("Set DATABASE_URL in web/.env or your shell before running db:smoke.");
+  throw new Error(
+    "Set DATABASE_URL in web/.env or your shell before running db:smoke.",
+  );
 }
 
 const prisma = new PrismaClient({
