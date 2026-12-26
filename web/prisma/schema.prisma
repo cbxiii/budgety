@@ -8,19 +8,185 @@ datasource db {
 }
 
 model UserIdentity {
-  id             String    @id @default(cuid())
-  providerUserId String    @unique
+  id             String     @id @default(cuid())
+  providerUserId String     @unique
   workspace      Workspace?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 }
 
 model Workspace {
-  id        String       @id @default(cuid())
-  ownerId   String       @unique
-  owner     UserIdentity @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  name      String
-  timeZone  String       @default("UTC")
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+  id              String              @id @default(cuid())
+  ownerId         String              @unique
+  owner           UserIdentity        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name            String
+  timeZone        String              @default("UTC")
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  accounts        Account[]
+  budgets         MonthlyBudget[]
+  groups          CategoryGroup[]
+  categories      Category[]
+  transactions    LedgerTransaction[]
+  entries         LedgerEntry[]
+  reconciliations Reconciliation[]
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CASH
+  INVESTMENT
+  CREDIT_CARD
+  LOAN
+}
+
+enum CategoryKind {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionKind {
+  INCOME
+  EXPENSE
+  REFUND
+  TRANSFER
+  ADJUSTMENT
+}
+
+model Account {
+  id              String           @id @default(cuid())
+  workspaceId     String
+  workspace       Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name            String
+  type            AccountType
+  openingDate     DateTime         @db.Date
+  openingCents    BigInt
+  archivedAt      DateTime?
+  entries         LedgerEntry[]
+  reconciliations Reconciliation[]
+  revision        Int              @default(1)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([workspaceId, id])
+}
+
+model CategoryGroup {
+  id          String     @id @default(cuid())
+  workspaceId String
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  archivedAt  DateTime?
+  categories  Category[]
+  revision    Int        @default(1)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([workspaceId, id])
+}
+
+model Category {
+  limits       BudgetLimit[]
+  id           String              @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name         String
+  kind         CategoryKind
+  groupId      String?
+  group        CategoryGroup?      @relation(fields: [workspaceId, groupId], references: [workspaceId, id], onDelete: Restrict)
+  archivedAt   DateTime?
+  transactions LedgerTransaction[]
+  revision     Int                 @default(1)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@unique([workspaceId, id])
+}
+
+model LedgerTransaction {
+  id                String              @id @default(cuid())
+  workspaceId       String
+  workspace         Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  kind              TransactionKind
+  effectiveDate     DateTime            @db.Date
+  amountCents       BigInt
+  merchant          String?
+  description       String?
+  categoryId        String?
+  category          Category?           @relation(fields: [workspaceId, categoryId], references: [workspaceId, id], onDelete: Restrict)
+  originalExpenseId String?
+  originalExpense   LedgerTransaction?  @relation("Refunds", fields: [workspaceId, originalExpenseId], references: [workspaceId, id], onDelete: Restrict)
+  refunds           LedgerTransaction[] @relation("Refunds")
+  entries           LedgerEntry[]
+  reconciliation    Reconciliation?
+  revision          Int                 @default(1)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@unique([workspaceId, id])
+  @@index([workspaceId, effectiveDate, id])
+  @@index([workspaceId, categoryId, effectiveDate])
+  @@index([workspaceId, originalExpenseId])
+}
+
+model LedgerEntry {
+  id            String            @id @default(cuid())
+  workspaceId   String
+  workspace     Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  accountId     String
+  account       Account           @relation(fields: [workspaceId, accountId], references: [workspaceId, id], onDelete: Restrict)
+  transactionId String
+  transaction   LedgerTransaction @relation(fields: [workspaceId, transactionId], references: [workspaceId, id], onDelete: Cascade)
+  deltaCents    BigInt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([transactionId, accountId])
+  @@unique([workspaceId, id])
+  @@index([workspaceId, accountId, transactionId])
+}
+
+model Reconciliation {
+  id              String             @id @default(cuid())
+  workspaceId     String
+  workspace       Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  accountId       String
+  account         Account            @relation(fields: [workspaceId, accountId], references: [workspaceId, id], onDelete: Restrict)
+  asOf            DateTime           @db.Date
+  observedCents   BigInt
+  accountRevision Int
+  adjustmentId    String?            @unique
+  adjustment      LedgerTransaction? @relation(fields: [workspaceId, adjustmentId], references: [workspaceId, id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([workspaceId, adjustmentId])
+  @@unique([workspaceId, id])
+  @@index([workspaceId, accountId, accountRevision])
+}
+
+model MonthlyBudget {
+  id          String        @id @default(cuid())
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  month       DateTime      @db.Date
+  limits      BudgetLimit[]
+
+  @@unique([workspaceId, month])
+  @@unique([workspaceId, id])
+}
+
+model BudgetLimit {
+  workspaceId String
+  budgetId    String
+  budget      MonthlyBudget @relation(fields: [workspaceId, budgetId], references: [workspaceId, id], onDelete: Cascade)
+  categoryId  String
+  category    Category      @relation(fields: [workspaceId, categoryId], references: [workspaceId, id], onDelete: Restrict)
+  limitCents  BigInt
+
+  @@id([budgetId, categoryId])
+  @@index([workspaceId, categoryId])
 }

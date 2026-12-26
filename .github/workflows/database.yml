@@ -1,0 +1,66 @@
+name: Database
+run-name: Database ${{ inputs.request || github.sha }}
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      request:
+        description: Comparison request identifier
+        type: string
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: database-report
+    services:
+      postgres:
+        image: postgres:17-alpine
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_PASSWORD: fixture
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Compare hosted databases
+        env:
+          SCRATCH_URL: postgresql://postgres:fixture@127.0.0.1:5432/postgres #gitleaks:allow
+          PREVIEW_URL: ${{ secrets.PREVIEW_READ_URL }}
+          PRODUCTION_URL: ${{ secrets.PRODUCTION_READ_URL }}
+          PREVIEW_HOST: ${{ vars.PREVIEW_HOST }}
+          PRODUCTION_HOST: ${{ vars.PRODUCTION_HOST }}
+        run: |
+          result=0
+          for target in preview production; do
+            if [[ "$target" == preview ]]; then
+              export EXPECTED_DB_HOST="$PREVIEW_HOST" DATABASE_URL="$PREVIEW_URL"
+            else
+              export EXPECTED_DB_HOST="$PRODUCTION_HOST" DATABASE_URL="$PRODUCTION_URL"
+            fi
+            npm run db:compare -- --target="$target" || result=1
+            if [[ -f "$target.json" ]]; then
+              jq -r '.report | [.environment,.latest,.count,(.pending|join(",")),(.issues|join(",")),.schema,.observed] | @tsv' "$target.json" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "$target unavailable" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: versions
+          path: |
+            web/preview.json
+            web/production.json
+          if-no-files-found: error
+          retention-days: 7

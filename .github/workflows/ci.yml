@@ -5,6 +5,11 @@ on:
   push:
     branches: [main, "v1/**"]
   workflow_dispatch:
+    inputs:
+      base:
+        description: Full base commit for the upgrade
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -20,17 +25,19 @@ jobs:
     services:
       postgres:
         image: postgres:17-alpine
+        ports:
+          - 5432:5432
         env:
           POSTGRES_DB: budgety
-          POSTGRES_USER: budgety
-          POSTGRES_PASSWORD: budgety_ci_only #gitleaks:allow ephemeral CI fixture
+          POSTGRES_USER: DB_USER
+          POSTGRES_PASSWORD: DB_PASSWORD #gitleaks:allow ephemeral CI fixture
         options: >-
-          --health-cmd "pg_isready -U budgety -d budgety"
+          --health-cmd "pg_isready -U DB_USER -d budgety"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://budgety:budgety_ci_only@localhost:5432/budgety?schema=public #gitleaks:allow ephemeral CI fixture
+      DATABASE_URL: postgresql://DB_USER:DB_PASSWORD@localhost:5432/budgety?schema=public #gitleaks:allow ephemeral CI fixture
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,6 +85,16 @@ jobs:
         run: npm run db:smoke
         working-directory: web
 
+      - name: Verify ledger behavior
+        working-directory: web
+        env:
+          LEDGER_TEST_DATABASE: disposable
+        run: npm run test:ledger
+
+      - name: Validate REST schemas and examples
+        working-directory: web
+        run: npm run api:check
+
       - name: Type check
         run: npx tsc --noEmit
         working-directory: web
@@ -103,6 +120,65 @@ jobs:
       - name: Build
         run: npm run build
         working-directory: web
+
+  upgrade:
+    name: database upgrade
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_DB: budgety_upgrade
+          POSTGRES_USER: DB_USER
+          POSTGRES_PASSWORD: DB_PASSWORD #gitleaks:allow ephemeral CI fixture
+        options: --health-cmd "pg_isready -U DB_USER -d budgety_upgrade" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://DB_USER:DB_PASSWORD@localhost:5432/budgety_upgrade #gitleaks:allow
+      UPGRADE_TEST_DATABASE: disposable
+
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before || inputs.base }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Check migration history
+        run: |
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          git diff --exit-code --no-renames --diff-filter=MDT "$BASE" HEAD -- web/prisma/migrations
+      - name: Install previous schema
+        run: |
+          cd "$RUNNER_TEMP/base/web"
+          npm ci
+          npm run db:generate
+          npm run db:deploy
+          npx prisma migrate status
+      - name: Verify populated upgrade
+        env:
+          PGPASSWORD: DB_PASSWORD #gitleaks:allow
+          UPGRADE_SNAPSHOT: ${{ runner.temp }}/expected.json
+        working-directory: web
+        run: |
+          npm ci
+          npm run db:generate
+          npm run test:ops
+          npm run test:upgrade -- fixture
+          npm run db:deploy
+          npm run test:upgrade -- verify
+          npm run db:deploy
+          npx prisma migrate status
+          npm run db:compare -- --target=local
+          psql -U DB_USER -h localhost -d budgety_upgrade -v ON_ERROR_STOP=1 -c 'ALTER TABLE "Workspace" ADD COLUMN untracked_probe TEXT'
+          result=0
+          npm run db:compare -- --target=local || result=$?
+          test "$result" = 1
+          psql -U DB_USER -h localhost -d budgety_upgrade -v ON_ERROR_STOP=1 -c 'ALTER TABLE "Workspace" DROP COLUMN untracked_probe'
+          npm run db:compare -- --target=local
 
   secret-scan:
     name: secret scan
@@ -145,17 +221,18 @@ jobs:
   release-gate:
     name: release gate
     if: always()
-    needs: [quality, secret-scan, dependency-review]
+    needs: [quality, upgrade, secret-scan, dependency-review]
     runs-on: ubuntu-latest
     steps:
       - name: Require every applicable check to pass
         env:
           EVENT_NAME: ${{ github.event_name }}
+          UPGRADE_RESULT: ${{ needs.upgrade.result }}
           QUALITY_RESULT: ${{ needs.quality.result }}
           SECRET_SCAN_RESULT: ${{ needs.secret-scan.result }}
           DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
         run: |
-          if [ "$QUALITY_RESULT" != "success" ] || [ "$SECRET_SCAN_RESULT" != "success" ]; then
+          if [ "$UPGRADE_RESULT" != "success" ] || [ "$QUALITY_RESULT" != "success" ] || [ "$SECRET_SCAN_RESULT" != "success" ]; then
             echo "Quality, migration, dependency audit, and secret scan must pass." >&2
             exit 1
           fi
