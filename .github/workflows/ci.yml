@@ -22,8 +22,8 @@ jobs:
         image: postgres:17-alpine
         env:
           POSTGRES_DB: budgety
-          POSTGRES_USER: budgety
-          POSTGRES_PASSWORD: budgety_ci_only #gitleaks:allow ephemeral CI fixture
+          POSTGRES_USER: DB_USER
+          POSTGRES_PASSWORD: DB_PASSWORD #gitleaks:allow ephemeral CI fixture
         options: >-
           --health-cmd "pg_isready -U budgety -d budgety"
           --health-interval 5s
