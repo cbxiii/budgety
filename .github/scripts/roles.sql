@@ -8,7 +8,7 @@ REVOKE ALL ON TABLE public._prisma_migrations FROM budgety_runtime;
 DO $$
 DECLARE relation text;
 BEGIN
-  FOREACH relation IN ARRAY ARRAY['UserIdentity','Workspace','Account','CategoryGroup','Category','LedgerTransaction','LedgerEntry','Reconciliation','MonthlyBudget','BudgetLimit']
+  FOREACH relation IN ARRAY ARRAY['UserIdentity','Workspace','Account','CategoryGroup','Category','LedgerTransaction','LedgerEntry','Reconciliation','MonthlyBudget','BudgetLimit','AppSession','RequestWindow']
   LOOP
     EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO budgety_runtime', relation);
   END LOOP;

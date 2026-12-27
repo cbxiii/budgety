@@ -1,6 +1,7 @@
 "use client";
 import type { Data } from "@/modules/ledger/workspace";
 import { persist, type Change } from "./actions";
+import { useEffect } from "react";
 import BalanceChartPro from "@/components/ui/balance-chart";
 import { usd } from "@/lib/usd";
 import { useState, useRef } from "react";
@@ -176,7 +177,13 @@ function Trend({ values, labels }: { values: number[]; labels: string[] }) {
     </div>
   );
 }
-export default function Dashboard({ data }: { data: Data }) {
+export default function Dashboard({
+  data,
+  view,
+}: {
+  data: Data;
+  view: string;
+}) {
   const { today, accounts, entries, limits } = data;
   const categories = data.categories.map((c) => c.name);
   const [month, select] = useState(today.slice(0, 7));
@@ -263,7 +270,7 @@ export default function Dashboard({ data }: { data: Data }) {
     busy.current = true;
     setPending(true);
     try {
-      if (!(await persist(change))) throw Error();
+      if (!(await persist(change, view))) throw Error();
       select(nextMonth);
       open("");
       warn("");
@@ -290,13 +297,19 @@ export default function Dashboard({ data }: { data: Data }) {
     );
   }
   function show(title: string, i = -1) {
+    if (!view) {
+      return;
+    }
     setKind(entries[i]?.type ?? "Expense");
     index(i);
     open(title);
     warn("");
   }
   const overview = page === 0;
-  const action = ["Transaction", "Transaction", "Budget", "Account"][page];
+  const action =
+    !accounts.length && page < 2
+      ? "Account"
+      : ["Transaction", "Transaction", "Budget", "Account"][page];
   const articles = [
     [
       "Budgeting",
@@ -325,6 +338,7 @@ export default function Dashboard({ data }: { data: Data }) {
   ];
   return (
     <>
+      {view && <SessionWatch view={view} />}
       <aside>
         <strong>
           <Layers color="#14835e" size={31} />
@@ -369,6 +383,9 @@ export default function Dashboard({ data }: { data: Data }) {
       >
         <header>
           <h1>{menu[page]}</h1>
+          <a className="primary" href={view ? "/auth/logout" : "/auth/login"}>
+            {view ? "Sign out" : "Sign in"}
+          </a>
           {page < 7 && (
             <section>
               <button
@@ -383,7 +400,7 @@ export default function Dashboard({ data }: { data: Data }) {
               </button>
             </section>
           )}
-          {action && (
+          {view && action && (
             <button className="primary" onClick={() => show(action)}>
               <Plus size={18} />{" "}
               {page === 2 ? "Edit limits" : "Add " + action.toLowerCase()}
@@ -430,7 +447,9 @@ export default function Dashboard({ data }: { data: Data }) {
             <article>
               <section>
                 <h2>Monthly budget</h2>
-                <button onClick={() => show("Budget")}>Edit limits</button>
+                {view && (
+                  <button onClick={() => show("Budget")}>Edit limits</button>
+                )}
               </section>
               {page === 6 && <p>{usd(remaining)} remaining</p>}
               {!plan.length && <p>No spending categories yet.</p>}
@@ -487,7 +506,7 @@ export default function Dashboard({ data }: { data: Data }) {
                   </button>
                 );
               })}
-              {page === 2 && (
+              {view && page === 2 && (
                 <button
                   onClick={() => {
                     if (
@@ -625,7 +644,9 @@ export default function Dashboard({ data }: { data: Data }) {
             <article>
               <section>
                 <h2>Accounts</h2>
-                <button onClick={() => show("Account")}>+ Add account</button>
+                {view && (
+                  <button onClick={() => show("Account")}>+ Add account</button>
+                )}
               </section>
               {!accounts.length && <p>No accounts yet.</p>}
               {accounts.map((a, i) => (
@@ -695,6 +716,11 @@ export default function Dashboard({ data }: { data: Data }) {
           {page === 8 && (
             <article>
               <h2>Workspace</h2>
+              {view && process.env.NEXT_PUBLIC_GOOGLE_LINK === "true" && (
+                <form method="post" action="/connect-google">
+                  <button>Connect Google</button>
+                </form>
+              )}
               <button
                 onClick={() => {
                   const csv = [
@@ -934,4 +960,53 @@ export default function Dashboard({ data }: { data: Data }) {
       )}
     </>
   );
+}
+
+function SessionWatch({ view }: { view: string }) {
+  useEffect(() => {
+    let last = Date.now();
+    function clear() {
+      document.body.hidden = true;
+      window.location.replace("/");
+    }
+    async function check() {
+      try {
+        const response = await fetch("/session", { cache: "no-store" });
+        if (!response.ok || (await response.json()).view !== view) clear();
+        else document.body.hidden = false;
+      } catch {
+        clear();
+      }
+    }
+    function active() {
+      if (Date.now() - last < 60000) return;
+      last = Date.now();
+      void fetch("/session", { method: "POST" })
+        .then((r) => {
+          if (!r.ok) clear();
+        })
+        .catch(clear);
+    }
+    function hide() {
+      document.body.hidden = true;
+    }
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) clear();
+    }
+    const timer = setInterval(check, 30000);
+    window.addEventListener("pointerdown", active);
+    window.addEventListener("keydown", active);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", restore);
+    window.addEventListener("focus", check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("pointerdown", active);
+      window.removeEventListener("keydown", active);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", restore);
+      window.removeEventListener("focus", check);
+    };
+  }, [view]);
+  return null;
 }

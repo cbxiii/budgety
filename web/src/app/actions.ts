@@ -1,5 +1,6 @@
 "use server";
-import { localOwner } from "./local";
+import { headers } from "next/headers";
+import { allowed, input, sameOrigin } from "@/lib/guard";
 import { revalidatePath } from "next/cache";
 type Key = { id: string; revision: number };
 export type Change =
@@ -23,9 +24,25 @@ export type Change =
       key?: Key;
     };
 
-export async function persist(change: Change) {
+export async function persist(payload: Change, view: string) {
   try {
-    const owner = await localOwner();
+    if (!sameOrigin(await headers())) return false;
+    const { identity } = await import("@/lib/auth");
+    const user = await identity();
+    if (
+      !user ||
+      user.view !== view ||
+      !(await allowed(user.providerUserId, "write"))
+    )
+      return false;
+    const change = input.parse(payload);
+    if (Buffer.byteLength(JSON.stringify(change)) > 65536) return false;
+    const { db: database } = await import("@/lib/db");
+    const owner = (
+      await database.userIdentity.findUnique({
+        where: { providerUserId: user.providerUserId },
+      })
+    )?.id;
     if (!owner) return false;
     const { ledger } = await import("@/modules/ledger/application");
     const service = ledger(owner);

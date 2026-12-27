@@ -190,3 +190,21 @@ model BudgetLimit {
   @@id([budgetId, categoryId])
   @@index([workspaceId, categoryId])
 }
+
+model AppSession {
+  id      String   @id
+  subject String
+  sid     String
+  payload Json
+  idle    DateTime @db.Timestamptz(6)
+  expires DateTime @db.Timestamptz(6)
+
+  @@index([subject], map: "AppSession_subject")
+  @@index([idle], map: "AppSession_expiry")
+}
+
+model RequestWindow {
+  bucket  String   @id
+  hits    Int
+  expires DateTime @db.Timestamptz(6)
+}

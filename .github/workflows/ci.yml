@@ -89,7 +89,7 @@ jobs:
         working-directory: web
         env:
           LEDGER_TEST_DATABASE: disposable
-        run: npm run test:ledger
+        run: npm run test:ledger && npm run test:access
 
       - name: Validate REST schemas and examples
         working-directory: web

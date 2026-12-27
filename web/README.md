@@ -60,3 +60,9 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 ## Private deployment
 
 Follow the [preview checklist](../docs/setup-resume.md). Run `npm run setup:check` to inspect the linked project and GitHub protections.
+
+### Private workspaces
+
+The root page opens empty when signed out. Configure [hosted sign-in](../docs/adr/0006-authentication.md)
+to save financial records. The development seed is reserved for database checks.
+Run LEDGER_TEST_DATABASE=disposable npm run test:access against a migrated throwaway database.
