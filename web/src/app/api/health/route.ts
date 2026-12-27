@@ -1,11 +1,11 @@
-import { localOwner } from "../../local";
+import { healthReady } from "./ready";
 
 import { connection } from "next/server";
 
 export async function GET() {
   await connection();
   try {
-    if (!(await localOwner())) {
+    if (!(await healthReady())) {
       return new Response(null, { status: 403 });
     }
     return Response.json({
