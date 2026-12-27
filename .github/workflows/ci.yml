@@ -150,7 +150,14 @@ jobs:
         run: |
           [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
           git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
-          git diff --exit-code --no-renames --diff-filter=MDT "$BASE" HEAD -- web/prisma/migrations
+          git diff --exit-code --no-renames --diff-filter=MDT "$BASE" HEAD -- web/prisma/migrations ':!web/prisma/migrations/migration_lock.toml'
+          python3 - <<'PY'
+          import tomllib
+
+          with open("web/prisma/migrations/migration_lock.toml", "rb") as lock:
+              if tomllib.load(lock).get("provider") != "postgresql":
+                  raise SystemExit("Expected PostgreSQL in migration_lock.toml")
+          PY
       - name: Install previous schema
         run: |
           cd "$RUNNER_TEMP/base/web"
