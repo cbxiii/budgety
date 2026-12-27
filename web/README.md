@@ -8,7 +8,7 @@ Requirements: Node.js 24 and Docker Compose.
 
 ```bash
 npm ci
-cp .env.example .env
+cp -n .env.example .env
 npm run db:setup
 npm run db:smoke
 npm run dev
@@ -57,8 +57,6 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-## Deploy on Vercel
+## Private deployment
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Follow the [preview checklist](../docs/setup-resume.md). Run `npm run setup:check` to inspect the linked project and GitHub protections.

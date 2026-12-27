@@ -1,0 +1,107 @@
+"use server";
+import { localOwner } from "./local";
+import { revalidatePath } from "next/cache";
+type Key = { id: string; revision: number };
+export type Change =
+  | {
+      action: "Budget";
+      month: string;
+      values: Record<string, number>;
+      previous: number[] | null;
+    }
+  | { action: "Delete"; key: Key }
+  | { action: "Account"; name: string; amount: number; date: string }
+  | {
+      action: "Transaction";
+      name: string;
+      amount: number;
+      date: string;
+      type: string;
+      account: string;
+      to: string;
+      category: string;
+      key?: Key;
+    };
+
+export async function persist(change: Change) {
+  try {
+    const owner = await localOwner();
+    if (!owner) return false;
+    const { ledger } = await import("@/modules/ledger/application");
+    const service = ledger(owner);
+    if (change.action === "Budget") {
+      const { db } = await import("@/lib/db");
+      const { saveLimits } = await import("@/modules/ledger/workspace");
+      await db.$transaction((tx) =>
+        saveLimits(tx, owner, change.month, change.values, change.previous),
+      );
+    } else {
+      if (
+        "key" in change &&
+        change.key !== undefined &&
+        (typeof change.key.id !== "string" ||
+          !Number.isInteger(change.key.revision))
+      )
+        return false;
+      if (change.action === "Delete") await service.remove(change.key);
+      else {
+        if (
+          !change.name.trim() ||
+          change.name.length > 60 ||
+          !Number.isSafeInteger(change.amount) ||
+          change.amount < 0 ||
+          change.amount > 9999999900
+        )
+          return false;
+        if (change.action === "Account")
+          await service.saveAccount({
+            name: change.name,
+            type: "CHECKING",
+            openingDate: change.date,
+            openingCents: change.amount,
+          });
+        else {
+          const common = {
+            description: change.name,
+            effectiveDate: change.date,
+            amountCents: change.amount,
+          };
+          if (change.type === "Transfer")
+            await service.post(
+              {
+                ...common,
+                kind: "TRANSFER",
+                sourceAccountId: change.account,
+                destinationAccountId: change.to,
+              },
+              change.key,
+            );
+          else {
+            const kind =
+              change.type === "Expense"
+                ? "EXPENSE"
+                : change.type === "Income"
+                  ? "INCOME"
+                  : change.type === "Refund"
+                    ? "REFUND"
+                    : null;
+            if (!kind) return false;
+            await service.post(
+              {
+                ...common,
+                kind,
+                accountId: change.account,
+                categoryId: change.category,
+              },
+              change.key,
+            );
+          }
+        }
+      }
+    }
+    revalidatePath("/");
+    return true;
+  } catch {
+    return false;
+  }
+}

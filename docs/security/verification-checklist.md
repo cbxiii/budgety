@@ -51,3 +51,14 @@ Use this file to record test evidence as work progresses. For each checked item,
 | SEC-03 | Pending | Pending | Not tested | Pending | Pending |
 
 See [security requirements](security-requirements.md), [threat model](threat-model.md), [classification](data-classification.md), and [PRD](../PRD.md). A checkbox should be checked only after actual verification.
+
+## Issue #1 hosted evidence still required
+
+For each entry capture UTC, reviewer, exact revision and a redacted run or configuration link. See [runbook](../releases.md).
+
+- [ ] Failed and corrected release gate, rejected agent merge and stale approval.
+- [ ] Private save and reload, anonymous denial, separate schema PR, no fork secrets and branch cleanup.
+- [ ] Verify TLS, encryption at rest, separate roles and hosts, billing controls, production seed denial and identity isolation.
+- [ ] Weekly reset and isolated restore with matching counts, owner links and balances. Record elapsed recovery time and branch removal.
+- [ ] Empty production rebuild, successful automated promotion, blocked drift, sensitive review and compatible rollback.
+- [ ] Approve remaining retention periods and verify provider settings before real users.

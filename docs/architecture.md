@@ -83,7 +83,7 @@ Measure dashboard usable time ≤ 2.5 s and normal API p95 ≤ 500 ms under agre
 ## Pending technical decisions
 
 1. Authentication provider/library and MFA/recovery/session options (ADR-0003).
-2. Hosting/database vendor, encryption/backup options, environment isolation, cost/quotas and monitoring.
+2. [Vercel and Neon verification](adr/0005-environments.md), encryption/backup options, environment isolation, cost/quotas and monitoring.
 3. Schema, API contracts, signed amount/date semantics, refund link and historical account behavior.
 4. Import format/limits, sign mapping, duplicate matching, retention, idempotent retries, transfer pairing.
 5. Background work approach for large imports/export and deletion; avoid unnecessary queues unless needed.

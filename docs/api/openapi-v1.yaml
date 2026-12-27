@@ -3,11 +3,1157 @@ info:
   title: Budgety REST API
   version: 1.0.0
   description: >-
-    Shared versioned REST schemas. Endpoint operations are added here only
-    after their ownership, validation, and side-effect contracts are reviewed.
+    Ledger contract for verified workspace owners. All financial responses use Cache-Control:
+    no-store.
+  license:
+    name: Private
 servers:
   - url: /api/v1
-paths: {}
+paths:
+  /accounts:
+    get:
+      operationId: listAccounts
+      summary: list accounts
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Account"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      operationId: createAccount
+      summary: create account
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Account"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountInput"
+            example:
+              name: Cash
+              type: CASH
+              openingDate: "2024-12-01"
+              openingCents: 5000
+  /accounts/{id}:
+    put:
+      operationId: replaceAccount
+      summary: replace account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"[1-9][0-9]*"$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Account"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountInput"
+            example:
+              name: Cash
+              type: CASH
+              openingDate: "2024-12-01"
+              openingCents: 5000
+    get:
+      operationId: getAccount
+      summary: get account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Account"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /category-groups:
+    get:
+      operationId: listCategoryGroups
+      summary: list category groups
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CategoryGroup"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      operationId: createCategoryGroup
+      summary: create category group
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CategoryGroup"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryGroupInput"
+            example:
+              name: Essentials
+              archived: false
+  /category-groups/{id}:
+    put:
+      operationId: replaceCategoryGroup
+      summary: replace category group
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"[1-9][0-9]*"$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CategoryGroup"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryGroupInput"
+            example:
+              name: Essentials
+              archived: false
+  /categories:
+    get:
+      operationId: listCategorys
+      summary: list categorys
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Category"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      operationId: createCategory
+      summary: create category
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Category"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+            example:
+              name: Food
+              kind: EXPENSE
+              archived: false
+              groupId: null
+  /categories/{id}:
+    put:
+      operationId: replaceCategory
+      summary: replace category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"[1-9][0-9]*"$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Category"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+            example:
+              name: Food
+              kind: EXPENSE
+              archived: false
+              groupId: null
+  /transactions:
+    get:
+      operationId: listTransactions
+      summary: list transactions
+      parameters:
+        - name: accountId
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: from
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/EffectiveDate"
+        - name: to
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/EffectiveDate"
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 150
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - EXPENSE
+              - INCOME
+              - REFUND
+              - TRANSFER
+              - ADJUSTMENT
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - date
+              - amount
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 256
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Page"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    post:
+      operationId: createTransaction
+      summary: create transaction
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Transaction"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Posting"
+            example:
+              kind: TRANSFER
+              sourceAccountId: checking
+              destinationAccountId: card
+              amountCents: 10000
+              effectiveDate: "2024-12-10"
+  /transactions/{id}:
+    put:
+      operationId: replaceTransaction
+      summary: replace transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"[1-9][0-9]*"$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Transaction"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Posting"
+            example:
+              kind: TRANSFER
+              sourceAccountId: checking
+              destinationAccountId: card
+              amountCents: 10000
+              effectiveDate: "2024-12-10"
+    get:
+      operationId: getTransaction
+      summary: get transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Transaction"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      operationId: deleteTransaction
+      summary: delete transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"[1-9][0-9]*"$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Deleted"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /accounts/{id}/balance:
+    get:
+      operationId: getBalance
+      summary: get balance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: asOf
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/EffectiveDate"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Balance"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /accounts/{id}/reconciliations:
+    post:
+      operationId: reconcileAccount
+      summary: reconcile account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"[1-9][0-9]*"$
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Reconciliation"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Observation"
+            example:
+              observedCents: 5000
+              asOf: "2024-12-10"
+  /accounts/{id}/archive:
+    post:
+      operationId: archiveAccount
+      summary: archive account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"[1-9][0-9]*"$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Account"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /accounts/{id}/reopen:
+    post:
+      operationId: reopenAccount
+      summary: reopen account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: If-Match
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^"[1-9][0-9]*"$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Account"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /transactions/bulk-categorize:
+    post:
+      operationId: bulkCategorize
+      summary: bulk categorize
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                  - meta
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Count"
+                  meta:
+                    $ref: "#/components/schemas/ResponseMeta"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "413":
+          $ref: "#/components/responses/Error413"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "500":
+          $ref: "#/components/responses/Error500"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Bulk"
+            example:
+              transactions:
+                - id: purchase
+                  revision: 1
+              categoryId: food
 components:
   schemas:
     RequestId:
@@ -18,7 +1164,9 @@ components:
     ErrorDetail:
       type: object
       additionalProperties: false
-      required: [field, code]
+      required:
+        - field
+        - code
       properties:
         field:
           type: string
@@ -29,7 +1177,10 @@ components:
     ApiError:
       type: object
       additionalProperties: false
-      required: [code, message, requestId]
+      required:
+        - code
+        - message
+        - requestId
       properties:
         code:
           type: string
@@ -54,25 +1205,19 @@ components:
     ErrorResponse:
       type: object
       additionalProperties: false
-      required: [error]
+      required:
+        - error
       properties:
         error:
           $ref: "#/components/schemas/ApiError"
     ResponseMeta:
       type: object
       additionalProperties: false
-      required: [requestId]
+      required:
+        - requestId
       properties:
         requestId:
           $ref: "#/components/schemas/RequestId"
-    SuccessEnvelope:
-      type: object
-      required: [data, meta]
-      properties:
-        data:
-          description: Endpoint-specific response data.
-        meta:
-          $ref: "#/components/schemas/ResponseMeta"
     UsdCents:
       type: integer
       minimum: -9007199254740991
@@ -81,5 +1226,569 @@ components:
     EffectiveDate:
       type: string
       format: date
-      pattern: '^\\d{4}-\\d{2}-\\d{2}$'
+      pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
       description: User-local financial calendar date in YYYY-MM-DD form.
+    Selection:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - revision
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        revision:
+          type: integer
+          minimum: 1
+    AccountInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - type
+        - openingDate
+        - openingCents
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        type:
+          type: string
+          enum:
+            - CHECKING
+            - SAVINGS
+            - CASH
+            - INVESTMENT
+            - CREDIT_CARD
+            - LOAN
+        openingDate:
+          $ref: "#/components/schemas/EffectiveDate"
+        openingCents:
+          $ref: "#/components/schemas/UsdCents"
+    CategoryGroupInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - archived
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        archived:
+          type: boolean
+    CategoryInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - archived
+        - kind
+        - groupId
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        archived:
+          type: boolean
+        kind:
+          type: string
+          enum:
+            - INCOME
+            - EXPENSE
+        groupId:
+          type:
+            - string
+            - "null"
+          minLength: 1
+          maxLength: 128
+    Account:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - type
+        - openingDate
+        - openingCents
+        - id
+        - revision
+        - archived
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        type:
+          type: string
+          enum:
+            - CHECKING
+            - SAVINGS
+            - CASH
+            - INVESTMENT
+            - CREDIT_CARD
+            - LOAN
+        openingDate:
+          $ref: "#/components/schemas/EffectiveDate"
+        openingCents:
+          $ref: "#/components/schemas/UsdCents"
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        revision:
+          type: integer
+          minimum: 1
+        archived:
+          type: boolean
+    CategoryGroup:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - archived
+        - id
+        - revision
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        archived:
+          type: boolean
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        revision:
+          type: integer
+          minimum: 1
+    Category:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - archived
+        - kind
+        - groupId
+        - id
+        - revision
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        archived:
+          type: boolean
+        kind:
+          type: string
+          enum:
+            - INCOME
+            - EXPENSE
+        groupId:
+          type:
+            - string
+            - "null"
+          minLength: 1
+          maxLength: 128
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        revision:
+          type: integer
+          minimum: 1
+    Observation:
+      type: object
+      additionalProperties: false
+      required:
+        - asOf
+        - observedCents
+      properties:
+        asOf:
+          $ref: "#/components/schemas/EffectiveDate"
+        observedCents:
+          $ref: "#/components/schemas/UsdCents"
+    Reconciliation:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - accountId
+        - accountRevision
+        - asOf
+        - observedCents
+        - adjustmentId
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        accountId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        accountRevision:
+          type: integer
+          minimum: 1
+        asOf:
+          $ref: "#/components/schemas/EffectiveDate"
+        observedCents:
+          $ref: "#/components/schemas/UsdCents"
+        adjustmentId:
+          type:
+            - string
+            - "null"
+    Balance:
+      type: object
+      additionalProperties: false
+      required:
+        - asOf
+        - balanceCents
+      properties:
+        asOf:
+          $ref: "#/components/schemas/EffectiveDate"
+        balanceCents:
+          type:
+            - integer
+            - "null"
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+    Posting:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - effectiveDate
+            - amountCents
+            - kind
+            - accountId
+            - categoryId
+          properties:
+            effectiveDate:
+              $ref: "#/components/schemas/EffectiveDate"
+            amountCents:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            kind:
+              type: string
+              enum:
+                - EXPENSE
+                - INCOME
+            accountId:
+              type: string
+              minLength: 1
+              maxLength: 128
+            categoryId:
+              type: string
+              minLength: 1
+              maxLength: 128
+            merchant:
+              type: string
+              minLength: 1
+              maxLength: 150
+            description:
+              type: string
+              minLength: 1
+              maxLength: 500
+        - type: object
+          additionalProperties: false
+          required:
+            - effectiveDate
+            - amountCents
+            - kind
+            - accountId
+            - originalExpenseId
+          properties:
+            effectiveDate:
+              $ref: "#/components/schemas/EffectiveDate"
+            amountCents:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            kind:
+              type: string
+              enum:
+                - REFUND
+            accountId:
+              type: string
+              minLength: 1
+              maxLength: 128
+            originalExpenseId:
+              type: string
+              minLength: 1
+              maxLength: 128
+            merchant:
+              type: string
+              minLength: 1
+              maxLength: 150
+            description:
+              type: string
+              minLength: 1
+              maxLength: 500
+        - type: object
+          additionalProperties: false
+          required:
+            - effectiveDate
+            - amountCents
+            - kind
+            - accountId
+            - categoryId
+          properties:
+            effectiveDate:
+              $ref: "#/components/schemas/EffectiveDate"
+            amountCents:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            kind:
+              type: string
+              enum:
+                - REFUND
+            accountId:
+              type: string
+              minLength: 1
+              maxLength: 128
+            categoryId:
+              type: string
+              minLength: 1
+              maxLength: 128
+            merchant:
+              type: string
+              minLength: 1
+              maxLength: 150
+            description:
+              type: string
+              minLength: 1
+              maxLength: 500
+        - type: object
+          additionalProperties: false
+          required:
+            - effectiveDate
+            - amountCents
+            - kind
+            - sourceAccountId
+            - destinationAccountId
+          properties:
+            effectiveDate:
+              $ref: "#/components/schemas/EffectiveDate"
+            amountCents:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            kind:
+              type: string
+              enum:
+                - TRANSFER
+            sourceAccountId:
+              type: string
+              minLength: 1
+              maxLength: 128
+            destinationAccountId:
+              type: string
+              minLength: 1
+              maxLength: 128
+            merchant:
+              type: string
+              minLength: 1
+              maxLength: 150
+            description:
+              type: string
+              minLength: 1
+              maxLength: 500
+        - type: object
+          additionalProperties: false
+          required:
+            - effectiveDate
+            - amountCents
+            - kind
+            - accountId
+            - direction
+          properties:
+            effectiveDate:
+              $ref: "#/components/schemas/EffectiveDate"
+            amountCents:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            kind:
+              type: string
+              enum:
+                - ADJUSTMENT
+            accountId:
+              type: string
+              minLength: 1
+              maxLength: 128
+            direction:
+              type: string
+              enum:
+                - increase
+                - decrease
+            merchant:
+              type: string
+              minLength: 1
+              maxLength: 150
+            description:
+              type: string
+              minLength: 1
+              maxLength: 500
+    Transaction:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - revision
+        - posting
+        - resolvedCategoryId
+        - entries
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        revision:
+          type: integer
+          minimum: 1
+        posting:
+          $ref: "#/components/schemas/Posting"
+        resolvedCategoryId:
+          type:
+            - string
+            - "null"
+        entries:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - accountId
+              - deltaCents
+            properties:
+              accountId:
+                type: string
+                minLength: 1
+                maxLength: 128
+              deltaCents:
+                $ref: "#/components/schemas/UsdCents"
+          minItems: 1
+          maxItems: 2
+    Page:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        nextCursor:
+          type:
+            - string
+            - "null"
+    Bulk:
+      type: object
+      additionalProperties: false
+      required:
+        - categoryId
+        - transactions
+      properties:
+        categoryId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Selection"
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+    Count:
+      type: object
+      additionalProperties: false
+      required:
+        - updated
+      properties:
+        updated:
+          type: integer
+          minimum: 1
+          maximum: 100
+    Deleted:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+  responses:
+    Error400:
+      description: Malformed input
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Error401:
+      description: Session required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Error403:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Error404:
+      description: Missing or inaccessible record
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Error409:
+      description: Revision, lifecycle or replay conflict
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Error413:
+      description: Body too large
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Error422:
+      description: Invalid financial data
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Error429:
+      description: Rate limited
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Error500:
+      description: Internal failure
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+security:
+  - session: []

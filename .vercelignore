@@ -1,0 +1,9 @@
+**/.env*
+**/node_modules/**
+**/.next/**
+web/preview.json
+web/production.json
+web/local.json
+plans/
+.github/
+.agents/

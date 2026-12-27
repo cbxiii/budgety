@@ -34,3 +34,19 @@
 ## Open lifecycle decisions before release
 
 Choose providers; verify storage regions and encryption/access configuration; define retention periods for active/suspended/deleted accounts, backups, temporary imports/exports, logs and telemetry; document restore and deletion handling; review privacy notices, operational access and legal obligations applicable to actual deployment. These are prerequisites, not assertions of regulatory compliance.
+
+## Foundation inventory and lifecycle
+
+The human Budgety maintainer owns access, deletion and retention. Apply the classification to all fields in each listed model, including IDs, foreign keys, revisions and timestamps.
+
+| Group | Fields and classification | Trigger and retention |
+| --- | --- | --- |
+| UserIdentity, Workspace | Provider identifier, ownership, names and time zone are confidential when real | Fictional workspace reset weekly. No hosted production records before approval. |
+| Account, Reconciliation | Type, names, dates, amounts, revisions, reconciliation links and status are confidential | Same workspace lifecycle. |
+| CategoryGroup, Category, LedgerTransaction, LedgerEntry | Labels, classifications, merchant, description, dates, amounts, relationships and deltas are confidential | Same workspace lifecycle. |
+| MonthlyBudget, BudgetLimit | Month, category, allocation and workspace links are confidential | Same workspace lifecycle. |
+| PR fixtures and recovery probes | Fictional fixtures only | Close or merge triggers daily cleanup. Restore targets expire after the drill. Check provider history separately. |
+| Operational email, logs and reports | Maintainer contact is confidential. Redacted migration metadata is internal. | Delete versions artifacts after seven days. Restrict operational email to the maintainer. |
+| Exports and production backup | Inherit the source classification | No customer exports during setup. Require owner-approved email, log, export, deletion and backup periods before enabling real records. |
+
+Stop at the release boundary if provider retention or purge behavior is unknown. Never grant routine access to financial rows to agents.
