@@ -8,4 +8,4 @@ The required status check is **CI / release gate**. Configure `main` branch prot
 
 ## Upgrades and deployments
 
-The required GitHub Actions context is `release gate` under CI. Main requires an up-to-date passing PR. The database upgrade job populates the base revision, verifies the proposed migrations, and deliberately introduces a temporary column to confirm drift detection. For manual CI runs give the full previous base SHA. Once merged, a passing main push starts [the release workflow](releases.md). The owner approves sensitive migrations separately.
+The required GitHub Actions context is `release gate` under CI. Main requires an up-to-date passing PR. The database upgrade job populates the base revision, verifies the proposed migrations, and deliberately introduces a temporary column to confirm drift detection. For manual CI runs give the full previous base SHA. At the end of V1, enable and verify the [private preview](setup-resume.md).

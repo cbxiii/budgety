@@ -1,4 +1,6 @@
-# Budgety release runbook
+# Deferred production runbook
+
+The [private preview](setup-resume.md) supersedes this historical procedure. The Actions release and preview workflows have been retired. Database reports and recovery are manual only and require separate provisioning.
 
 ## Read the migration state
 
@@ -19,7 +21,7 @@ Database runs daily at 06:17 UTC, on demand and after a successful release. Cach
 
 1. Confirm the repository is public, the owner is the sole writer, fork jobs have read-only permissions and main requires the GitHub Actions release gate. Ensure GitHub notifications for failed workflows reach the maintainer. Verify the protected environments permit only the main branch. Only sensitive-release needs an owner reviewer. Keep all deployment secrets in environments.
 2. Create two distinct Neon Free projects in the same supported US region as the application. Use PostgreSQL 17, database budgety, public application schema and separate login roles per project. Use budgety_migrator as schema owner, budgety_runtime with no inheritance of admin privileges and budgety_reader with read-only history and schema visibility. Apply the roles script after migration. Use direct URLs for reads and migrations and pooled URLs for runtime with sslmode=verify-full. Verify restricted roles, encryption and restore history in provider settings. Disable paid upgrades. Never put a production connection string in a local file.
-3. Create a Vercel Hobby project with web as root. Enable private Vercel Authentication on previews and system environment variables. Disable native Git deployment. Use npm ci as install and npm run db:generate followed by npm run build as build. Leave production signup disabled. Verify deployment protection before enabling the preview resolver. Keep provider secrets out of build settings. Use a separate preview project if credentials cannot be isolated. Stop if free quotas, protected previews, scoped provider access or the spending ceiling cannot be guaranteed.
+3. Create a Vercel Hobby project with web as root. Enable private Vercel Authentication on previews and system environment variables. Enable automatic Git builds with main as the production branch. Disable Auto-assign Custom Production Domains in Production branch tracking before linking Git. GitHub Actions promotes its own verified deployment. Use the Actions URL for database-backed previews and account for both builds in the free quota. Use npm ci as install and npm run db:generate followed by npm run build as build. Leave production signup disabled. Verify deployment protection before enabling the preview resolver. Keep provider secrets out of build settings. Use a separate preview project if credentials cannot be isolated. Stop if free quotas, protected previews, scoped provider access or the spending ceiling cannot be guaranteed.
 4. Set repository variables PREVIEW_HOST and PRODUCTION_HOST to the distinct direct endpoint hostnames. Set PREVIEW_PROJECT, PRODUCTION_PROJECT, PREVIEW_BRANCH, VERCEL_ORG_ID, VERCEL_PROJECT_ID and PRODUCTION_URL. Use the shared preview parent branch ID. Use HTTPS without a trailing slash for the public URL.
 5. Populate GitHub Settings → Environments using the table. Keep owner credentials outside agent sessions. Limit Neon automation to the preview project.
 

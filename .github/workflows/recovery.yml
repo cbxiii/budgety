@@ -1,8 +1,6 @@
 name: Fictional recovery
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "5 7 * * 0"
 permissions:
   contents: read
 concurrency:

@@ -5,7 +5,10 @@ export async function localOwner() {
   const preview =
     process.env.VERCEL_ENV === "preview" &&
     process.env.BUDGETY_PRIVATE_PREVIEW === "verified" &&
-    process.env.VERCEL_URL === host &&
+    process.env.VERCEL_GIT_COMMIT_REF === "main" &&
+    !!host &&
+    (process.env.VERCEL_URL === host ||
+      process.env.VERCEL_BRANCH_URL === host) &&
     !!process.env.PREVIEW_DB_HOST &&
     new URL(process.env.DATABASE_URL ?? "file:///").hostname ===
       process.env.PREVIEW_DB_HOST;
