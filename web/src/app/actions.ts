@@ -11,7 +11,8 @@ export type Change =
       previous: number[] | null;
     }
   | { action: "Delete"; key: Key }
-  | { action: "Account"; name: string; amount: number; date: string }
+  | { action: "Skip" }
+  | { action: "Account" | "First"; name: string; amount: number; date: string }
   | {
       action: "Transaction";
       name: string;
@@ -46,7 +47,12 @@ export async function persist(payload: Change, view: string) {
     if (!owner) return false;
     const { ledger } = await import("@/modules/ledger/application");
     const service = ledger(owner);
-    if (change.action === "Budget") {
+    if (change.action === "Skip") {
+      await database.workspace.update({
+        where: { ownerId: owner },
+        data: { setupDismissedAt: new Date() },
+      });
+    } else if (change.action === "Budget") {
       const { db } = await import("@/lib/db");
       const { saveLimits } = await import("@/modules/ledger/workspace");
       await db.$transaction((tx) =>
@@ -70,13 +76,17 @@ export async function persist(payload: Change, view: string) {
           change.amount > 9999999900
         )
           return false;
-        if (change.action === "Account")
-          await service.saveAccount({
-            name: change.name,
-            type: "CHECKING",
-            openingDate: change.date,
-            openingCents: change.amount,
-          });
+        if (change.action === "Account" || change.action === "First")
+          await service.saveAccount(
+            {
+              name: change.name,
+              type: "CHECKING",
+              openingDate: change.date,
+              openingCents: change.amount,
+            },
+            undefined,
+            change.action === "First",
+          );
         else {
           const common = {
             description: change.name,

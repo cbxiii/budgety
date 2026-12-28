@@ -1,95 +1,80 @@
-import { Auth0Client } from "@auth0/nextjs-auth0/server";
-import type { SessionDataStore, SessionData } from "@auth0/nextjs-auth0/types";
 import { randomUUID } from "node:crypto";
+import { cookies } from "next/headers";
 import { db } from "./db";
+import { accessSlot, adminAuth } from "./firebase-admin";
 
 export function subject(sub: string) {
-  return JSON.stringify([process.env.AUTH0_DOMAIN, sub]);
+  return JSON.stringify([process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID, sub]);
 }
-
-export const store: SessionDataStore = {
-  async get(id) {
+type Session = { uid: string; authTime: number; view: string };
+export const store = {
+  async get(id: string) {
     const [row] = await db.$queryRaw<
-      { payload: SessionData }[]
+      { payload: Session }[]
     >`SELECT payload FROM "AppSession" WHERE id=${id} AND idle>now() AND expires>now()`;
     return row?.payload ?? null;
   },
-  async set(id, s) {
-    if (!s.user.sub || s.user.email_verified !== true)
-      throw Error("Verification required");
-    const payload = JSON.stringify({ ...s, view: randomUUID() });
+  async set(id: string, uid: string, authTime: number) {
+    const payload = JSON.stringify({ uid, authTime, view: randomUUID() });
     await db.$transaction([
       db.$executeRaw`DELETE FROM "AppSession" WHERE idle<=now() OR expires<=now()`,
-      db.$executeRaw`INSERT INTO "AppSession" VALUES (${id},${subject(s.user.sub)},${s.internal.sid ?? id},${payload}::jsonb,now()+interval '30 minutes',now()+interval '24 hours')`,
+      db.$executeRaw`INSERT INTO "AppSession" VALUES (${id},${subject(uid)},${id},${payload}::jsonb,now()+interval '30 minutes',now()+interval '24 hours')`,
     ]);
   },
-  async update(id, s) {
-    return (
-      (await db.$executeRaw`UPDATE "AppSession" SET payload=${JSON.stringify(s)}::jsonb,idle=now()+interval '30 minutes' WHERE id=${id} AND idle>now() AND expires>now()`) ===
-      1
-    );
-  },
-  async delete(id) {
-    await db.$executeRaw`DELETE FROM "AppSession" WHERE id=${id}`;
-  },
-  async deleteByLogoutToken({ sid, sub }) {
-    if (sid) await db.$executeRaw`DELETE FROM "AppSession" WHERE sid=${sid}`;
-    else if (sub) await revoke(sub);
+  async delete(id: string) {
+    await db.appSession.deleteMany({ where: { id } });
   },
 };
 export async function revoke(sub: string) {
-  await db.$executeRaw`DELETE FROM "AppSession" WHERE subject=${subject(sub)}`;
-}
-let client: Auth0Client | undefined;
-export function auth() {
-  if (
-    !process.env.AUTH0_DOMAIN ||
-    !process.env.APP_BASE_URL ||
-    !process.env.AUTH0_SECRET ||
-    !process.env.AUTH0_CLIENT_SECRET ||
-    !process.env.AUTH0_CLIENT_ID
-  )
-    throw Error("Authentication unavailable");
-  return (client ??= new Auth0Client({
-    sessionStore: store,
-    session: {
-      rolling: false,
-      absoluteDuration: 86400,
-      cookie: {
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-      },
-    },
-    authorizationParameters: { scope: "openid profile email", prompt: "login" },
-    enableAccessTokenEndpoint: false,
-  }));
+  await db.appSession.deleteMany({ where: { subject: subject(sub) } });
 }
 
 export async function identity() {
-  const s = await auth().getSession();
+  const id = (await cookies()).get("__session")?.value;
+  if (!id) return null;
+  const s = await store.get(id);
+  if (!s?.uid) return null;
+  const user = await adminAuth()
+    .getUser(s.uid)
+    .catch((error) => {
+      if (error.code === "auth/user-not-found") return null;
+      throw error;
+    });
   if (
-    !s?.user.sub ||
-    s.user.email_verified !== true ||
-    typeof s.view !== "string"
-  )
+    !user ||
+    user.disabled ||
+    Date.parse(user.tokensValidAfterTime ?? "") > s.authTime * 1000 ||
+    !accessSlot(s.uid, user.email, user.emailVerified)
+  ) {
+    await store.delete(id);
     return null;
-  return { providerUserId: subject(s.user.sub), view: s.view };
+  }
+  return { providerUserId: subject(s.uid), view: s.view };
 }
 
-export async function provision(providerUserId: string) {
+export async function provision(providerUserId: string, slot?: string) {
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${providerUserId}))`;
+    if (slot) {
+      const bound = await tx.userIdentity.findUnique({
+        where: { ownerSlot: slot },
+      });
+      if (bound && bound.providerUserId !== providerUserId)
+        throw Error("Access denied");
+    }
     const existing = await tx.userIdentity.findUnique({
       where: { providerUserId },
       include: { workspace: true },
     });
     if (existing) {
+      if (slot && existing.ownerSlot !== slot) throw Error("Access denied");
       if (!existing.workspace) throw Error("Workspace unavailable");
       return existing.id;
     }
     const user = await tx.userIdentity.create({
       data: {
         providerUserId,
+        ownerSlot: slot,
         workspace: {
           create: {
             name: "My workspace",

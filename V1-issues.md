@@ -348,16 +348,6 @@ Explain retention and backup expiry before explicit confirmation in Settings.
 - [ ] Remove owned data and coordinate identity and temporary file cleanup with retry support
 - [ ] Test interrupted deletion, cross-user denial and minimal audit metadata
 
-## 36. Explore a fictional demo before registration
-
-M4 · Size M · FR-19 · Dependencies 33
-
-Provide a clearly labeled sample workspace with realistic synthetic activity.
-
-- [ ] Keep demo reads and edits isolated from real identities and data
-- [ ] Define reset behavior and verify registration starts a private workspace
-- [ ] Test direct attempts to reference production records
-
 ## 37. Restore backups while respecting deletions
 
 M4 · Size M · NFR-06 · Dependencies 35
@@ -435,5 +425,5 @@ M4 · Size S · NFR-08 · Dependencies 37,38,39,40,41,42,43
 Use the PRD section 10 checklist to decide readiness.
 
 - [ ] Link evidence for all 21 requirements, eight quality targets and security controls
-- [ ] Verify content review, demo isolation, recovery, CI and code review
+- [ ] Verify content review, access isolation, recovery, CI and code review
 - [ ] Record outstanding gaps, usability tradeoffs and the release decision for stakeholders

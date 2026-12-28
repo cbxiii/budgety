@@ -63,6 +63,12 @@ Follow the [preview checklist](../docs/setup-resume.md). Run `npm run setup:chec
 
 ### Private workspaces
 
-The root page opens empty when signed out. Configure [hosted sign-in](../docs/adr/0006-authentication.md)
-to save financial records. The development seed is reserved for database checks.
-Run LEDGER_TEST_DATABASE=disposable npm run test:access against a migrated throwaway database.
+Open the app at the exact APP_BASE_URL from .env. Signed-out requests to / go to /sign-in.
+
+For local development use Node 24.12+ and the values in .env.example. Set EMAIL in .env to your personal email and SEED_USER_PASSWORD to a unique local password of 8+ characters. Use a local PostgreSQL database dedicated to the emulator. Run npm run db:setup on first use or npm run db:deploy for an existing database.
+
+1. From web run npm run auth:local and keep the terminal open. Stop with Ctrl+C to save emulator identities under ignored .firebase/auth-state. Keep that state with this database, since accounts are bound to UIDs.
+2. In another terminal run npm run db:seed:auth and npm run dev. Sign in with student@example.test and SEED_USER_PASSWORD. Repeat seeding preserves existing accounts and edits. Try registering the student again to test recovery.
+3. Sign out and choose Create account with your EMAIL. Follow the local verification link printed by the emulator and return to the original tab. Add your own opening balance or skip. Local verification sends no mail. Emulator accounts are independent of hosted Firebase. Use synthetic amounts in development.
+
+See [Firebase deployment](../docs/adr/0006-authentication.md) for hosted setup. Run LEDGER_TEST_DATABASE=disposable npm run test:access against a migrated throwaway database.

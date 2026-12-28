@@ -552,3 +552,118 @@ input::placeholder {
 .balance-chart button[aria-pressed="true"] {
   color: var(--ink);
 }
+
+.entry {
+  width: min(100% - 40px, 380px);
+  padding: 0;
+  margin: clamp(32px, 12vh, 144px) auto 48px;
+  overflow-wrap: anywhere;
+}
+.entry .brand {
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--action);
+  font-weight: 700;
+  font-size: 21px;
+}
+.entry h1 {
+  font-size: clamp(25px, 6vw, 32px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  margin: 32px 0 24px;
+}
+.entry label,
+.entry a {
+  font-weight: 600;
+}
+.entry label {
+  display: block;
+  margin-top: 16px;
+}
+.entry input,
+.entry button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-top: 6px;
+  background: white;
+  border: 1px solid #a3b3ac;
+  color: var(--ink);
+  font-size: 16px;
+}
+.entry button {
+  justify-content: center;
+  white-space: normal;
+  height: auto;
+  cursor: pointer;
+  font-weight: 600;
+}
+.entry .primary {
+  background: var(--action);
+  color: white;
+  border: 0;
+  margin: 22px 0 10px;
+}
+.entry .primary:hover {
+  background: #09563e;
+}
+.entry a,
+.entry .password button {
+  color: var(--action);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.entry .password {
+  position: relative;
+}
+.entry .password input {
+  padding-right: 76px;
+}
+.entry .password button {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  background: transparent;
+  border: 0;
+  width: auto;
+  min-height: 46px;
+  font-size: 14px;
+}
+.entry p,
+.entry small {
+  display: block;
+  margin: 12px 0;
+}
+.entry .divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0;
+  color: #55665e;
+}
+.entry .divider::before,
+.entry .divider::after {
+  content: "";
+  height: 1px;
+  background: #ced7d2;
+  flex: 1;
+}
+.entry :focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 3px;
+}
+.entry button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.entry a {
+  display: inline-block;
+  padding: 4px 0;
+}
+.entry [role="status"] {
+  font-weight: 500;
+}

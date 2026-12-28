@@ -34,7 +34,7 @@ Use this file to record test evidence as work progresses. For each checked item,
 
 ## M4 — Release verification
 
-- [ ] SEC-03/12: demo users cannot access real data and fictional records remain isolated.
+- [ ] SEC-03/12: signed-out visitors cannot access workspaces and fictional records remain isolated.
 - [ ] SEC-10/14: authorized export has expected data, excludes others' data, protects against spreadsheet formula execution; test expiry and direct download access.
 - [ ] SEC-10/14/15: account deletion blocks access and revokes sessions; retention and backup purge policy documented; restore procedure does not reintroduce deleted users.
 - [ ] SEC-15: encrypted backup/restore test with synthetic data meets documented recovery expectations; runbook and access review completed.

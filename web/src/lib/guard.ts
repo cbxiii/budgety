@@ -8,6 +8,8 @@ const fields = {
   date: z.iso.date(),
 };
 export const input = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("Skip") }),
+  z.strictObject({ action: z.literal("First"), ...fields }),
   z.strictObject({ action: z.literal("Account"), ...fields }),
   z.strictObject({ action: z.literal("Delete"), key }),
   z.strictObject({

@@ -36,7 +36,7 @@ async function verify() {
       assert.equal(
         (
           await db.query(
-            `SELECT 1 FROM "UserIdentity" WHERE "providerUserId"='local-fictional-student'`,
+            `SELECT 1 FROM "UserIdentity" WHERE "providerUserId"='local-fictional-student' OR "ownerSlot"='student'`,
           )
         ).rowCount,
         1,

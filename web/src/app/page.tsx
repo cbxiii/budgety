@@ -1,11 +1,12 @@
 import Dashboard from "./dashboard";
-import { io } from "next/cache";
+import { redirect } from "next/navigation";
+import Setup from "./setup";
 import { cookies } from "next/headers";
 import { allowed } from "@/lib/guard";
 import { Suspense } from "react";
 export default function Home() {
   return (
-    <Suspense fallback={<main>Loading Budgety…</main>}>
+    <Suspense fallback={null}>
       <Workspace />
     </Suspense>
   );
@@ -39,21 +40,8 @@ async function Workspace() {
     );
   if (workspace === "limited")
     return <main>Too many requests. Try again in a minute.</main>;
-  if (!workspace) {
-    await io();
-    return (
-      <Dashboard
-        view=""
-        data={{
-          today: new Date().toISOString().slice(0, 10),
-          accounts: [],
-          entries: [],
-          limits: {},
-          categories: [],
-          expenseCount: 0,
-        }}
-      />
-    );
-  }
+  if (!workspace) redirect("/auth/sign-in");
+  if (workspace.data.needsSetup)
+    return <Setup view={workspace.view} today={workspace.data.today} />;
   return <Dashboard key={workspace.view} {...workspace} />;
 }

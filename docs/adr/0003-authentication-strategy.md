@@ -15,7 +15,7 @@ The application stores sensitive financial records for private, individual works
 
 ## Decision
 
-Adopt an established provider or library; no provider selected yet. Delegate authentication mechanisms where appropriate but enforce user ownership, least privilege and access controls in application servers and protected data operations. Use database-level restrictions where practical and demonstrably verified.
+Adopt an established provider or library; see ADR-0006 for provider selection. Delegate authentication mechanisms where appropriate but enforce user ownership, least privilege and access controls in application servers and protected data operations. Use database-level restrictions where practical and demonstrably verified.
 
 ## Consequences
 

@@ -17,7 +17,8 @@
 | Reconciliation | Comparing recorded and observed balances, and explicitly recording any necessary difference. |
 | Balance adjustment | Recorded difference correcting or manually updating balance; excluded from cash-flow/spending totals. |
 | Account archival | Closure of an account to new activity after reconciliation; old records remain for historical reports. |
-| Demo workspace | Isolated fictional financial experience accessible before registration. |
+| Identity | A Firebase project and UID, distinct from a financial account. |
+| Owner | The verified identity authorized to access a private workspace. |
 
 ## Transaction concepts
 

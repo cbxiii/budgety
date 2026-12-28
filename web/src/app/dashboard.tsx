@@ -383,9 +383,9 @@ export default function Dashboard({
       >
         <header>
           <h1>{menu[page]}</h1>
-          <a className="primary" href={view ? "/auth/logout" : "/auth/login"}>
-            {view ? "Sign out" : "Sign in"}
-          </a>
+          <form method="post" action="/auth/logout">
+            <button className="primary">Sign out</button>
+          </form>
           {page < 7 && (
             <section>
               <button
@@ -645,7 +645,11 @@ export default function Dashboard({
               <section>
                 <h2>Accounts</h2>
                 {view && (
-                  <button onClick={() => show("Account")}>+ Add account</button>
+                  <button onClick={() => show("Account")}>
+                    {accounts.length
+                      ? "+ Add account"
+                      : "Add your first account"}
+                  </button>
                 )}
               </section>
               {!accounts.length && <p>No accounts yet.</p>}
@@ -716,11 +720,6 @@ export default function Dashboard({
           {page === 8 && (
             <article>
               <h2>Workspace</h2>
-              {view && process.env.NEXT_PUBLIC_GOOGLE_LINK === "true" && (
-                <form method="post" action="/connect-google">
-                  <button>Connect Google</button>
-                </form>
-              )}
               <button
                 onClick={() => {
                   const csv = [
@@ -962,7 +961,7 @@ export default function Dashboard({
   );
 }
 
-function SessionWatch({ view }: { view: string }) {
+export function SessionWatch({ view }: { view: string }) {
   useEffect(() => {
     let last = Date.now();
     function clear() {

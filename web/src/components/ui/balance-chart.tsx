@@ -310,11 +310,3 @@ export default function BalanceChartPro({
     </div>
   );
 }
-
-export function Demo() {
-  return (
-    <div className={styles.demo}>
-      <BalanceChartPro />
-    </div>
-  );
-}

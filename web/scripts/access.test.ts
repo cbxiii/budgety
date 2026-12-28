@@ -71,6 +71,19 @@ test("provision, isolate and revoke", async (t) => {
   ]);
   assert.equal(one, again);
   assert.notEqual(one, two);
+  assert.equal((await snapshot(two)).needsSetup, true);
+  const firstBalance = {
+    name: "Opening",
+    openingCents: 0,
+    openingDate: "2020-01-01",
+    type: "CHECKING" as const,
+  };
+  const saves = await Promise.allSettled([
+    ledger(two).saveAccount(firstBalance, undefined, true),
+    ledger(two).saveAccount(firstBalance, undefined, true),
+  ]);
+  assert.equal(saves.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal((await snapshot(two)).needsSetup, false);
   const data = await snapshot(one);
   assert.equal(data.accounts.length, 0);
   assert.equal(data.expenseCount, 5);
@@ -80,7 +93,7 @@ test("provision, isolate and revoke", async (t) => {
     openingDate: "2020-01-01",
     type: "CHECKING",
   });
-  assert.equal((await snapshot(two)).accounts.length, 0);
+  assert.equal((await snapshot(two)).accounts.length, 1);
   const [account] = (await snapshot(one)).accounts;
   const purchase = {
     kind: "EXPENSE" as const,
@@ -106,26 +119,41 @@ test("provision, isolate and revoke", async (t) => {
   assert.equal((await snapshot(two)).entries.length, 0);
   assert.equal((await snapshot(one)).entries.length, 1);
   for (let i = 0; i < 6; i++) assert.equal(await allowed(a, "bulk"), i < 5);
-  const s = {
-    user: { sub, email_verified: true },
-    internal: { sid: randomUUID(), createdAt: Date.now() / 1000 },
-    tokenSet: { accessToken: "", expiresAt: 0 },
-  } as Parameters<typeof store.set>[1];
   const first = randomUUID(),
     second = randomUUID();
   assert.equal(await store.get(first), null);
-  await assert.rejects(
-    store.set(first, { ...s, user: { sub, email_verified: false } }),
-  );
-  await store.set(first, s);
-  await store.set(second, s);
+  await store.set(first, sub, Math.floor(Date.now() / 1000));
+  await store.set(second, sub, Math.floor(Date.now() / 1000));
   assert.ok(await store.get(first));
   await store.delete(first);
   assert.equal(await store.get(first), null);
   assert.ok(await store.get(second));
   await revoke(sub);
   assert.equal(await store.get(second), null);
-  await store.set(first, s);
+  await store.set(first, sub, Math.floor(Date.now() / 1000));
   await db.$executeRaw`UPDATE "AppSession" SET idle=now() WHERE id=${first}`;
   assert.equal(await store.get(first), null);
+});
+
+test("verified owner and local student are separate", async (t) => {
+  const { accessSlot, studentUid, studentEmail } =
+    await import("../src/lib/firebase-admin");
+  const original = { ...process.env };
+  t.after(() => {
+    process.env = original;
+  });
+  delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  process.env.EMAIL = "owner@example.test";
+  assert.equal(accessSlot("u", "owner@example.test", false), null);
+  assert.equal(accessSlot("u", "other@example.test", true), null);
+  assert.equal(accessSlot("u", "OWNER@example.test", true), "owner");
+  assert.equal(accessSlot(studentUid, studentEmail, true), null);
+  process.env.FIREBASE_AUTH_EMULATOR_HOST = "127.0.0.1:9099";
+  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "demo-budgety";
+  process.env.DATABASE_URL = "postgresql://127.0.0.1/test";
+  delete process.env.VERCEL;
+  assert.equal(accessSlot(studentUid, studentEmail, true), "student");
+  assert.equal(accessSlot("other", studentEmail, true), null);
+  process.env.VERCEL = "1";
+  assert.throws(() => accessSlot(studentUid, studentEmail, true));
 });

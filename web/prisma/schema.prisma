@@ -8,6 +8,7 @@ datasource db {
 }
 
 model UserIdentity {
+  ownerSlot String? @unique
   id             String     @id @default(cuid())
   providerUserId String     @unique
   workspace      Workspace?
@@ -16,6 +17,7 @@ model UserIdentity {
 }
 
 model Workspace {
+  setupDismissedAt DateTime?
   id              String              @id @default(cuid())
   ownerId         String              @unique
   owner           UserIdentity        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
