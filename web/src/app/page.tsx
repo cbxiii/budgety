@@ -1,4 +1,5 @@
 import Dashboard from "./dashboard";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { allowed } from "@/lib/guard";
 import { Suspense } from "react";
@@ -38,7 +39,8 @@ async function Workspace() {
     );
   if (workspace === "limited")
     return <main>Too many requests. Try again in a minute.</main>;
-  if (!workspace)
+  if (!workspace) {
+    await io();
     return (
       <Dashboard
         view=""
@@ -52,5 +54,6 @@ async function Workspace() {
         }}
       />
     );
+  }
   return <Dashboard key={workspace.view} {...workspace} />;
 }
