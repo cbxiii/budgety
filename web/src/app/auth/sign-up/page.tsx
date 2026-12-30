@@ -4,8 +4,8 @@ import { FirebaseError } from "firebase/app";
 import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
-  type User,
 } from "firebase/auth";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { type SubmitEvent, useState } from "react";
 import { auth } from "@/lib/firebase";
@@ -36,23 +36,13 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [account, setAccount] = useState<User | null>(null);
+  const router = useRouter();
   const passwordsDoNotMatch =
     confirmPassword.length > 0 && password !== confirmPassword;
 
-  async function sendVerification(user: User) {
-    try {
-      await sendEmailVerification(user);
-    } catch {
-      setError("We couldn’t send the verification email. Please try again.");
-    } finally {
-      setPending(false);
-    }
-  }
-
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || passwordsDoNotMatch || account) return;
+    if (pending || passwordsDoNotMatch) return;
     setPending(true);
     setError("");
     try {
@@ -61,10 +51,12 @@ export default function SignupPage() {
         email.trim(),
         password,
       );
-      setAccount(user);
-      setPassword("");
-      setConfirmPassword("");
-      await sendVerification(user);
+      try {
+        await sendEmailVerification(user);
+        router.replace("/verify-email");
+      } catch {
+        router.replace("/verify-email?delivery=failed");
+      }
     } catch (cause) {
       setError(registrationError(cause));
       setPending(false);
@@ -73,101 +65,68 @@ export default function SignupPage() {
 
   return (
     <main className={styles.panel}>
-      <h1>{account ? "Verify your email" : "Sign up"}</h1>
-      {account ? (
-        <div role="status">
-          <p>
-            Your account is ready.{" "}
-            {pending
-              ? "Sending verification email…"
-              : error ||
-                `Open the link we sent to ${account.email} to verify your email.`}
+      <h1>Sign up</h1>
+      <p>Only the verified owner can open this workspace.</p>
+      <form onSubmit={handleSubmit}>
+        <label>
+          Email
+          <input
+            name="email"
+            autoComplete="email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+            disabled={pending}
+          />
+        </label>
+        <label>
+          Password
+          <input
+            name="password"
+            autoComplete="new-password"
+            type="password"
+            value={password}
+            minLength={6}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+            disabled={pending}
+          />
+          <span>Use at least 6 characters.</span>
+        </label>
+        <label>
+          Confirm password
+          <input
+            name="confirmPassword"
+            autoComplete="new-password"
+            type="password"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            required
+            disabled={pending}
+            aria-invalid={passwordsDoNotMatch}
+            aria-describedby={
+              passwordsDoNotMatch ? "password-match-error" : undefined
+            }
+          />
+        </label>
+        {passwordsDoNotMatch && (
+          <span className={styles.error} role="alert" id="password-match-error">
+            Passwords do not match.
+          </span>
+        )}
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
           </p>
-          {error && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => {
-                setPending(true);
-                setError("");
-                void sendVerification(account);
-              }}
-            >
-              Resend email
-            </button>
-          )}
-        </div>
-      ) : (
-        <>
-          <p>
-            Create your Budgety account. Workspace access is by invitation only.
-          </p>
-          <form onSubmit={handleSubmit}>
-            <label>
-              Email
-              <input
-                name="email"
-                autoComplete="email"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-                disabled={pending}
-              />
-            </label>
-            <label>
-              Password
-              <input
-                name="password"
-                autoComplete="new-password"
-                type="password"
-                value={password}
-                minLength={6}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                disabled={pending}
-              />
-              <span>Use at least 6 characters.</span>
-            </label>
-            <label>
-              Confirm password
-              <input
-                name="confirmPassword"
-                autoComplete="new-password"
-                type="password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                required
-                disabled={pending}
-                aria-invalid={passwordsDoNotMatch}
-                aria-describedby={
-                  passwordsDoNotMatch ? "password-match-error" : undefined
-                }
-              />
-            </label>
-            {passwordsDoNotMatch && (
-              <span
-                className={styles.error}
-                role="alert"
-                id="password-match-error"
-              >
-                Passwords do not match.
-              </span>
-            )}
-            {error && (
-              <p className={styles.error} role="alert">
-                {error}
-              </p>
-            )}
-            <button disabled={pending || passwordsDoNotMatch} type="submit">
-              {pending ? "Creating account…" : "Sign up"}
-            </button>
-          </form>
-        </>
-      )}
+        )}
+        <button disabled={pending || passwordsDoNotMatch} type="submit">
+          {pending ? "Creating account…" : "Sign up"}
+        </button>
+      </form>
+
       <p>
-        {!account && "Already have an account? "}
-        <Link href="/auth/sign-in">Log in</Link>
+        Already have an account? <Link href="/auth/sign-in">Log in</Link>
       </p>
     </main>
   );

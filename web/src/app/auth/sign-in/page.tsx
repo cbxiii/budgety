@@ -1,10 +1,6 @@
 "use client";
 import { auth } from "@/lib/firebase";
-import {
-  GoogleAuthProvider,
-  signInWithPopup,
-  signInWithEmailAndPassword,
-} from "firebase/auth";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import { useState } from "react";
 import { startSession } from "@/lib/start-session";
 import { Button } from "@/components/ui/button";
@@ -29,9 +25,6 @@ export default function Page() {
   async function login(email: string, password: string) {
     return signInWithEmailAndPassword(auth, email, password);
   }
-  function loginWithGoogle() {
-    return signInWithPopup(auth, new GoogleAuthProvider());
-  }
   return (
     <main className="entry">
       <strong className="brand">Budgety</strong>
@@ -43,7 +36,7 @@ export default function Page() {
           const email = String(data.get("email")).trim();
           const password = String(data.get("password"));
           run(async () => {
-            await startSession((await login(email, password)).user);
+            return startSession((await login(email, password)).user);
           });
         }}
       >
@@ -64,21 +57,7 @@ export default function Page() {
           {pending ? "Please wait…" : "Sign in"}
         </Button>
       </form>
-      <div className="divider">or</div>
-      <Button
-        disabled={pending}
-        onClick={() =>
-          run(async () => {
-            await startSession((await loginWithGoogle()).user);
-          })
-        }
-      >
-        Continue with Google
-      </Button>
       <p role="status">{message}</p>
-      <p>
-        <Link href="/forgot-password">Forgot password?</Link>
-      </p>
       <p>
         New to Budgety? <Link href="/auth/sign-up">Create an account</Link>
       </p>

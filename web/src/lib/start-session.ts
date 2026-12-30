@@ -13,8 +13,8 @@ export async function startSession(user: User) {
     body: JSON.stringify(await user.getIdToken(true)),
   });
   if (response.status === 401) {
-    window.location.replace("/auth/sign-in");
-    return;
+    await signOut(auth);
+    return "Your sign-in expired. Please sign in again.";
   }
   if (response.status === 403) {
     return "This account doesn’t have access to this workspace.";

@@ -52,22 +52,24 @@ export async function identity() {
   return { providerUserId: subject(s.uid), view: s.view };
 }
 
+export class AccessDeniedError extends Error {}
+
 export async function provision(providerUserId: string, slot?: string) {
   return db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${providerUserId}))`;
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${slot ?? providerUserId}))`;
     if (slot) {
       const bound = await tx.userIdentity.findUnique({
         where: { ownerSlot: slot },
       });
       if (bound && bound.providerUserId !== providerUserId)
-        throw Error("Access denied");
+        throw new AccessDeniedError();
     }
     const existing = await tx.userIdentity.findUnique({
       where: { providerUserId },
       include: { workspace: true },
     });
     if (existing) {
-      if (slot && existing.ownerSlot !== slot) throw Error("Access denied");
+      if (slot && existing.ownerSlot !== slot) throw new AccessDeniedError();
       if (!existing.workspace) throw Error("Workspace unavailable");
       return existing.id;
     }

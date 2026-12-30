@@ -9,5 +9,8 @@ export async function POST(req: Request) {
     await store.delete(id);
   }
   jar.delete("__session");
-  return Response.redirect(new URL("/sign-in", process.env.APP_BASE_URL!), 303);
+  return Response.redirect(
+    new URL("/auth/sign-in", process.env.APP_BASE_URL!),
+    303,
+  );
 }

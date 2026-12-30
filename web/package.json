@@ -23,7 +23,7 @@
     "test:upgrade": "tsx scripts/upgrade.ts",
     "test:ops": "tsx --test scripts/ops/*.test.ts",
     "db:environment": "tsx scripts/environment.ts",
-    "test:access": "tsx --test scripts/access.test.ts",
+    "test:access": "tsx --test scripts/access.test.ts scripts/session.test.ts",
     "db:seed:auth": "tsx scripts/seed-auth.ts",
     "auth:local": "npx --yes firebase-tools emulators:start --only auth --project demo-budgety --import=.firebase/auth-state --export-on-exit=.firebase/auth-state"
   },
