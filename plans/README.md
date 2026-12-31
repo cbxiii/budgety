@@ -5,11 +5,13 @@
 | 001 | [Ledger foundation](001-ledger-foundation.md) | Workspace migration | Implemented and tested locally |
 | 002 | [Verify hosted isolation, upgrades and releases](002-m1-readiness.md) | Setup baseline, owner access, free provider capacity | Local checks passed. Hosted verification pending |
 
+Firebase signup and personal onboarding are implemented in the app. See [local sign-in](../web/README.md#private-workspaces) and [ADR-0006](../docs/adr/0006-authentication.md). Hosted verification is pending.
+
 Live REST handlers depend on verified sessions and transactional replay support.
 
 ## Execution order
 
-For #1, establish the setup baseline, then implement the CI upgrade test and owner-only merge controls. Verify hosted previews and recovery before the first empty production release. Routine releases follow passing main CI automatically. Sensitive SQL requires owner review. Full authentication remains a separate M1 requirement.
+For #1, establish the setup baseline, then implement the CI upgrade test and owner-only merge controls. Verify hosted previews and recovery before the first empty production release. Routine releases follow passing main CI automatically. Sensitive SQL requires owner review. Firebase sign-in and onboarding are implemented locally. See [local setup](../web/README.md#private-workspaces) and [ADR-0006](../docs/adr/0006-authentication.md). Hosted verification remains pending.
 
 ## Considered and rejected
 

@@ -4,14 +4,13 @@
 
 ## Assets and actors
 
-Protect financial records (amounts, transactions, balances, categories, budgets, goals and merchant descriptions), identity and session data, secrets/keys, integrity of financial calculations, exports, backups and availability. Relevant actors include unauthenticated visitors, authenticated users (including users trying to access other accounts), demo visitors, operators/developers, compromised sessions/dependencies and external service providers.
+Protect financial records (amounts, transactions, balances, categories, budgets, goals and merchant descriptions), identity and session data, secrets/keys, integrity of financial calculations, exports, backups and availability. Relevant actors include unauthenticated visitors, authenticated users (including users trying to access other accounts), operators/developers, compromised sessions/dependencies and external service providers.
 
 ## Data flow and trust boundaries
 
 ```mermaid
 flowchart TD
     USER["User browser / CSV upload"] -->|"Untrusted inputs over HTTPS"| API["Web server / validated request boundary"]
-    DEMO["Anonymous demo visitor"] -->|"Fictional workspace only"| API
     API <-->|"Established identity protocol"| IDP["Identity service"]
     API -->|"Owner-scoped domain operations"| DB["Financial database"]
     API -->|"Minimal event metadata"| LOG["Restricted logging and monitoring"]
@@ -20,7 +19,7 @@ flowchart TD
     CI["CI/CD / operator"] -->|"Restricted deployment access"| API
 ```
 
-Trust boundaries: browser/API, API/identity, API/database, temporary import/export processing, logs/monitoring and backup systems, environment/CI access, demo vs real data. Browser input and imported descriptions are untrusted. Authenticated does not mean authorized for another workspace.
+Trust boundaries: browser/API, API/identity, API/database, temporary import/export processing, logs/monitoring and backup systems, environment/CI access, test vs real data. Browser input and imported descriptions are untrusted. Authenticated does not mean authorized for another workspace.
 
 ## Threat register
 
@@ -38,7 +37,7 @@ Initial qualitative priorities (critical/high/medium) reflect confidentiality, f
 | TM-08 | Repeated expensive requests/uploads or large files exhaust storage, CPU or database. | Medium | Rate and upload limits, pagination, bounded execution, progress and safe errors (SEC-07/09). |
 | TM-09 | Compromised dependency, repository or deployment credential reaches production. | High | CI review, dependency/secret scan, locked dependencies, restricted roles and operational response (SEC-04/05/13/16). |
 | TM-10 | Export links/files or deletion/backup flows unintentionally retain or leak records. | High | Scoped downloads, confirmation, retention and revocation, restore/deletion evidence (SEC-10/14/15). |
-| TM-11 | Anonymous demo visitor reaches a real workspace or alters real content. | High | Isolated fictional data, no anonymous financial endpoints, test demo boundaries (SEC-03/12). |
+| TM-11 | Signed-out visitor reaches a real workspace or alters real content. | High | Isolated fictional data, no anonymous financial endpoints, test route guards (SEC-03/12). |
 | TM-12 | Misleading educational tip or inaccurate financial report undermines trust. | Medium | Curated review, deterministic conditions, tested metrics and transparent missing states (PRD FR-14/15/16, SEC-08). |
 
 ## Update and verification

@@ -102,11 +102,3 @@
     transform: scale(0.94);
   }
 }
-.demo {
-  display: flex;
-  width: 100%;
-  min-height: 340px;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-}

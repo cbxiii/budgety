@@ -23,6 +23,8 @@ For schema changes, run `npm run db:migrate -- --name add_account_index` with a 
 
 ## Coding Style & Naming Conventions
 
+Prioritize human-readable code over clever shortcuts. Use descriptive names, put units in constants such as `SESSION_MAX_AGE_SECONDS`, and write guard clauses with braces. Keep validation, state changes, and error handling easy to follow. Prefer typed errors or stable error codes over matching error message text.
+
 Use TypeScript, two-space indentation, PascalCase for React components, and camelCase for functions and variables. Follow existing lowercase filenames such as `button.tsx`. Run `npm run format:check` for Prettier and `npm run lint` for ESLint.
 
 ## Testing Guidelines

@@ -1,7 +1,7 @@
 import "./globals.css";
 export const metadata = {
   title: "Budgety",
-  description: "Practice managing a monthly budget",
+  description: "Manage your monthly budget",
 };
 export default function RootLayout({
   children,

@@ -8,6 +8,7 @@ datasource db {
 }
 
 model UserIdentity {
+  ownerSlot String? @unique
   id             String     @id @default(cuid())
   providerUserId String     @unique
   workspace      Workspace?
@@ -16,6 +17,7 @@ model UserIdentity {
 }
 
 model Workspace {
+  setupDismissedAt DateTime?
   id              String              @id @default(cuid())
   ownerId         String              @unique
   owner           UserIdentity        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -189,4 +191,22 @@ model BudgetLimit {
 
   @@id([budgetId, categoryId])
   @@index([workspaceId, categoryId])
+}
+
+model AppSession {
+  id      String   @id
+  subject String
+  sid     String
+  payload Json
+  idle    DateTime @db.Timestamptz(6)
+  expires DateTime @db.Timestamptz(6)
+
+  @@index([subject], map: "AppSession_subject")
+  @@index([idle], map: "AppSession_expiry")
+}
+
+model RequestWindow {
+  bucket  String   @id
+  hits    Int
+  expires DateTime @db.Timestamptz(6)
 }

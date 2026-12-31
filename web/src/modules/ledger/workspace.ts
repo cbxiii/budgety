@@ -62,6 +62,7 @@ export async function snapshot(ownerId: string) {
     };
   });
   return {
+    needsSetup: !w.setupDismissedAt && !accounts.length,
     today,
     accounts,
     entries,

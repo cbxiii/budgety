@@ -30,6 +30,18 @@ const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
+  const fixture = "local-fictional-student";
+  const localAuth = process.env.BUDGETY_LOCAL_AUTH_SEED === "true";
+  let providerUserId = fixture;
+  if (localAuth) {
+    const { localEmulator, studentUid } =
+      await import("../src/lib/firebase-admin");
+    if (!localEmulator()) throw Error("Local emulator required");
+    providerUserId = JSON.stringify([
+      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+      studentUid,
+    ]);
+  }
   await prisma.$transaction(async (tx) => {
     if (process.env.RESET_FICTIONAL === "weekly") {
       if (
@@ -45,11 +57,33 @@ async function main() {
         throw new Error("Reset requires isolated fictional data");
       await tx.$executeRaw`TRUNCATE "UserIdentity","Workspace","Account","CategoryGroup","Category","LedgerTransaction","LedgerEntry","Reconciliation","MonthlyBudget","BudgetLimit"`;
     }
-    const identity = await tx.userIdentity.upsert({
-      where: { providerUserId: "local-fictional-student" },
-      update: {},
-      create: { providerUserId: "local-fictional-student" },
+    const existing = await tx.userIdentity.findUnique({
+      where: { providerUserId: fixture },
     });
+    const linked = await tx.userIdentity.findUnique({
+      where: { ownerSlot: "student" },
+    });
+    if (
+      linked &&
+      (existing || (localAuth && linked.providerUserId !== providerUserId))
+    )
+      throw Error("Conflicting fixture identities");
+    if (localAuth && existing) {
+      if (existing.ownerSlot) throw Error("Fixture already bound");
+      await tx.userIdentity.update({
+        where: { id: existing.id },
+        data: { providerUserId, ownerSlot: "student" },
+      });
+    }
+    const identity =
+      linked ??
+      (await tx.userIdentity.upsert({
+        where: { providerUserId },
+        update: {},
+        create: { providerUserId, ownerSlot: localAuth ? "student" : null },
+      }));
+    if (localAuth && identity.ownerSlot !== "student")
+      throw Error("Unexpected identity");
 
     const workspace = await tx.workspace.upsert({
       where: { ownerId: identity.id },

@@ -1,0 +1,91 @@
+.panel {
+  width: min(100% - 32px, 408px);
+  margin: clamp(24px, 9vh, 112px) auto;
+  padding: clamp(16px, 5vw, 26px);
+  background: #fffefa;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.panel h1 {
+  font-size: clamp(26px, 5vw, 32px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  margin-bottom: 6px;
+}
+
+.panel label {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  font-weight: 600;
+}
+
+.panel label span {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.panel input,
+.panel button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 16px;
+}
+
+.panel input {
+  border: 1px solid #889e94;
+  background: white;
+  font-weight: 400;
+}
+
+.panel button {
+  margin-top: 22px;
+  justify-content: center;
+  background: var(--action);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panel button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.panel button:enabled:hover {
+  background: #09563e;
+}
+
+.panel > p:last-child {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.panel a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--action);
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.panel :focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 3px;
+}
+
+.panel input[aria-invalid="true"] {
+  border-color: #993427;
+}
+
+.error {
+  display: block;
+  margin-top: 6px;
+  color: #993427;
+}

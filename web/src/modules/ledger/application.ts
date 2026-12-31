@@ -325,8 +325,13 @@ export function ledger(ownerId: string) {
               : null,
         };
       }),
-    saveAccount: (input: AccountInput, key?: Selection) =>
+    saveAccount: (input: AccountInput, key?: Selection, first = false) =>
       run(async (tx, workspaceId, today) => {
+        if (first)
+          check(
+            !(await tx.account.count({ where: { workspaceId } })),
+            "CONFLICT",
+          );
         const openingDate = date(input.openingDate);
         check(openingDate <= today);
         const data = {

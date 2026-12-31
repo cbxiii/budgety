@@ -67,7 +67,7 @@ Desktop: persistent sidebar — Overview, Accounts, Transactions, Budget, Goals,
 3. **Monthly review:** select calendar month → compare planned and actual spending → revise limits → copy limits forward without carrying balances.
 4. **Goal review:** create target → optionally link account → allocate/review contributions → see progress; no money is moved.
 5. **Privacy:** settings → export financial records or request account deletion with confirmation.
-6. **Demo:** explore a workspace with fictional records before registration, isolated from real user data.
+6. **Private access:** open sign-in before any private Budgety screen. V1 accepts the verified owner. Optional MFA is required before inviting other users.
 
 ## 5. Functional requirements
 
@@ -93,7 +93,6 @@ All requirements below belong to the approved V1 scope. P0/P1 priority describes
 | FR-16 | P1 | As a user, I can learn at my own pace. | Searchable Learn page organized around budgeting, saving/emergency funds, credit/cards, debt management, investing fundamentals, and goal setting. Articles concise, reviewed for accuracy, and use understandable terms and examples. |
 | FR-17 | P1 | As a user, I can see actionable in-app notices. | Budget threshold and upcoming recurring notices are nonintrusive, with relevant context; combine or suppress redundant notices and tips. No push/email financial notifications in V1. |
 | FR-18 | P0 | As a user, I can own my financial data. | Authorized CSV export and confirmed account deletion; restrict exports to requesting workspace, document retention and backup expiration, block access after deletion, and verify deletion process. |
-| FR-19 | P1 | As a prospective user, I can explore the product without registration. | Demo uses fictional data and cannot access or affect real workspaces. Clearly label fictional data; isolate any demo changes from production user records. |
 | FR-20 | P0 | As a user of desktop or mobile, I can use all core workflows. | Responsive layouts, persistent desktop sidebar, mobile primary navigation, secondary pages accessible, accessible forms and charts, no unintended horizontal overflow. |
 | FR-21 | P0 | As a user, I can trust that my financial workspace is private. | Every protected request validates identity and ownership; no collaboration or sharing; cross-user read/write/export attempts denied and tested; see security requirements. |
 
@@ -168,7 +167,7 @@ Initial targets are hypotheses for usability testing, not established benchmarks
 | M1 Foundation | Project structure, auth, authorization, database, accounts, CI and security baseline (FR-01, 03, 04, 21; initial NFR-01/07/08) | Isolated environments, migrations, authentication and ownership tests, account/reconciliation tests, initial threat model |
 | M2 Core budgeting | Transactions, CSV, categories, budget and onboarding workflow (FR-02, 05–10) | Stable ledger rules, import review and duplicate handling, budget calculations, first useful overview path |
 | M3 Insights and education | Overview, reports, goals, recurring, tips, Learn and notifications (FR-11–17) | End-to-end workflows, validated reports, content review, reliable recurring and allocations |
-| M4 Release readiness | Data rights, demo, responsive/accessibility refinement, load, security and usability verification (FR-18–20 plus all NFRs) | Completion of the release gate; deployable release and documented recovery |
+| M4 Release readiness | Data rights, responsive/accessibility refinement, load, security and usability verification (FR-18–20 plus all NFRs) | Completion of the release gate; deployable release and documented recovery |
 
 Data rights, accessibility and security should be designed from M1; M4 is the verification/finalization milestone, not when these constraints first apply. Estimate issue size and duration after technical refinement; no fixed release date is approved.
 
@@ -180,7 +179,7 @@ Data rights, accessibility and security should be designed from M1; M4 is the ve
 - [ ] No unresolved critical/high security findings; exceptions for other findings documented, approved and tracked.
 - [ ] Backup restore and deletion/retention procedures tested with synthetic data.
 - [ ] Responsive and accessibility targets verified; performance targets measured under documented conditions.
-- [ ] Educational content reviewed for accuracy/tone; demo fictional and isolated.
+- [ ] Educational content reviewed for accuracy/tone.
 - [ ] Usability validation results recorded against target metrics; shortcomings reviewed with a documented release decision.
 - [ ] Deploy, rollback, recovery and incident response procedures documented.
 - [ ] CI and code review completed; release scope/status communicated.
@@ -196,7 +195,7 @@ Data rights, accessibility and security should be designed from M1; M4 is the ve
 | Education becomes distracting or inaccurate | Curated reviewed content, deterministic triggers, suppression and dismissal |
 | Cost and provider security assumptions | Evaluate hosting/auth/database services, cost and data controls before public use |
 
-Pending decisions: final brand, auth provider and MFA/session configuration, hosting and managed database provider, backup/deletion retention durations, precise endpoint contracts and database schema, specific CSV limits/formats and repeat-import behavior, performance test setup and usability sample, education content sources and review workflow. These are implementation/validation decisions rather than permission to change approved behavior. Record material choices in ADRs.
+Pending decisions: final brand, MFA and recovery configuration, hosting and managed database provider, backup/deletion retention durations, precise endpoint contracts and database schema, specific CSV limits/formats and repeat-import behavior, performance test setup and usability sample, education content sources and review workflow. These are implementation/validation decisions rather than permission to change approved behavior. Record material choices in ADRs.
 
 ## 12. References and related documents
 

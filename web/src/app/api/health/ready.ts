@@ -1,6 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
-export async function localOwner() {
+export async function healthReady() {
   const host = (await headers()).get("host") ?? "";
   const preview =
     process.env.VERCEL_ENV === "preview" &&
@@ -20,9 +20,6 @@ export async function localOwner() {
   )
     return null;
   const { db } = await import("@/lib/db");
-  return (
-    await db.userIdentity.findUnique({
-      where: { providerUserId: "local-fictional-student" },
-    })
-  )?.id;
+  await db.$queryRaw`SELECT 1 FROM "AppSession" LIMIT 1`;
+  return true;
 }

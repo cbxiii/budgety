@@ -22,7 +22,10 @@
     "db:compare": "tsx scripts/compare.ts",
     "test:upgrade": "tsx scripts/upgrade.ts",
     "test:ops": "tsx --test scripts/ops/*.test.ts",
-    "db:environment": "tsx scripts/environment.ts"
+    "db:environment": "tsx scripts/environment.ts",
+    "test:access": "tsx --test scripts/access.test.ts scripts/session.test.ts",
+    "db:seed:auth": "tsx scripts/seed-auth.ts",
+    "auth:local": "npx --yes firebase-tools emulators:start --only auth --project demo-budgety --import=.firebase/auth-state --export-on-exit=.firebase/auth-state"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -31,13 +34,17 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "dotenv": "^18.0.10",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
+    "jose": "^6.3.1",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "^4.24.1",
-    "tw-animate-css": "^1.5.0"
+    "tw-animate-css": "^1.5.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@redocly/cli": "2.99.0",
