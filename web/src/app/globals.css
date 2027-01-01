@@ -1,5 +1,27 @@
 @import "tailwindcss";
 :root {
+  color-scheme: light;
+  --surface: light-dark(white, #192620);
+}
+html:has(.dashboard-nav) {
+  color-scheme: light dark;
+  --paper: light-dark(#f6f5f2, #101815);
+  --ink: light-dark(#202c29, #f1faf5);
+  --action: light-dark(#126e54, #65deb0);
+  --mint: light-dark(#e0eee8, #253630);
+  --rule: light-dark(#ececea, #344640);
+  --income: light-dark(#087554, #65deb0);
+  --balance-card: var(--surface);
+  --balance-muted: light-dark(#596560, #bccbc5);
+  --chart-down: light-dark(#aa302c, #ff8585);
+}
+html[data-theme="light"]:has(.dashboard-nav) {
+  color-scheme: light;
+}
+html[data-theme="dark"]:has(.dashboard-nav) {
+  color-scheme: dark;
+}
+:root {
   --ink: #202c29;
   --action: #126e54;
   --mint: #e0eee8;
@@ -19,7 +41,7 @@ aside {
   background: var(--paper);
   width: 214px;
   padding: 24px 14px;
-  border-right: 1px solid #e4ebe8;
+  border-right: 1px solid light-dark(#e4ebe8, #344640);
   overflow: auto;
 }
 strong,
@@ -38,7 +60,7 @@ strong {
 }
 button {
   cursor: pointer;
-  color: #147354;
+  color: light-dark(#147354, #72e2b4);
   font-weight: 600;
   font-size: 14px;
   padding: 9px;
@@ -47,17 +69,17 @@ button {
 button:hover,
 .active {
   background: var(--mint);
-  color: #086444;
+  color: light-dark(#086444, #72e2b4);
 }
 button:disabled {
-  color: #596c65;
+  color: light-dark(#596c65, light-dark(#bccbc5, #71877e));
   cursor: default;
   background: transparent;
 }
 nav button {
   width: 100%;
   padding: 14px;
-  color: #36423e;
+  color: light-dark(#36423e, light-dark(#bccbc5, #71877e));
   margin-bottom: 5px;
   gap: 13px;
 }
@@ -78,14 +100,14 @@ h1 {
   margin-right: auto;
 }
 header section {
-  background: white;
+  background: var(--surface);
   border-radius: 12px;
   gap: 0;
   font-weight: 600;
   font-size: 14px;
 }
 .primary {
-  background: var(--action);
+  background: #126e54;
   color: white;
   padding: 10px 15px;
 }
@@ -101,7 +123,7 @@ header section {
 }
 article,
 dialog {
-  background: white;
+  background: var(--surface);
   box-shadow:
     0 2px 5px #302a2010,
     0 1px 2px #302a2008;
@@ -126,7 +148,7 @@ article:only-child {
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #596560;
+  color: light-dark(#596560, light-dark(#bccbc5, #71877e));
 }
 b {
   display: block;
@@ -149,7 +171,7 @@ button.limit {
 .summary > section {
   border-top: 1px solid var(--rule);
   padding-top: 14px;
-  color: #596560;
+  color: light-dark(#596560, light-dark(#bccbc5, #71877e));
   font-size: 13px;
   flex-wrap: wrap;
 }
@@ -183,7 +205,7 @@ h2 {
 }
 p,
 small {
-  color: #586b66;
+  color: light-dark(#586b66, light-dark(#bccbc5, #71877e));
   line-height: 1.5;
   margin: 10px 0;
 }
@@ -232,7 +254,7 @@ progress {
   margin-left: auto;
 }
 i {
-  background: #e2f4ed;
+  background: light-dark(#e2f4ed, #253630);
   padding: 10px;
   border-radius: 50%;
 }
@@ -246,9 +268,9 @@ dialog::backdrop {
 input,
 select {
   display: block;
-  background: white;
+  background: var(--surface);
   padding: 10px;
-  border: 1px solid #bccbc5;
+  border: 1px solid light-dark(#bccbc5, #71877e);
   border-radius: 9px;
   max-width: 100%;
   min-width: 0;
@@ -276,7 +298,7 @@ body {
   color: var(--ink);
 }
 :focus-visible {
-  outline: 3px solid #167e60;
+  outline: 3px solid light-dark(#167e60, #72e2b4);
   outline-offset: 2px;
 }
 button {
@@ -320,18 +342,18 @@ em {
   display: block;
   font-weight: 700;
   font-style: normal;
-  color: #aa302c;
+  color: light-dark(#aa302c, #ff9292);
 }
 .gridbox > input {
   grid-column: 1/-1;
   width: 100%;
 }
 input::placeholder {
-  color: #586b66;
+  color: light-dark(#586b66, light-dark(#bccbc5, #71877e));
 }
 @media (max-width: 760px) {
   aside {
-    background: white;
+    background: var(--surface);
     inset: auto 0 0;
     width: auto;
     padding: 5px 0 calc(5px + env(safe-area-inset-bottom));
@@ -579,10 +601,11 @@ b {
   font-family: var(--display), sans-serif;
 }
 .overview {
+  --plan-yellow: light-dark(#fff2d7, oklch(from #fff2d7 calc(l - 0.05) c h));
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
   gap: clamp(24px, 3vw, 54px);
-  --rule: #dfd9cd;
+  --rule: light-dark(#dfd9cd, #40504a);
 }
 .overview > div {
   min-width: 0;
@@ -597,13 +620,22 @@ b {
 .overview article:first-child {
   border-top: 0;
 }
-.overview .plan-total {
-  background: #fff2d7;
-  padding: clamp(18px, 2.4vw, 34px);
+.overview :is(.plan-total, .tip) {
+  --ink: #202c29;
+  color: var(--ink);
+  background: var(--plan-yellow);
+  padding: clamp(18px, 2.4vw, 24px);
   border-radius: 18px;
   border-bottom: 4px solid #e8cda5;
-  margin-bottom: 8px;
+  /* margin-bottom: 8px; */
   container-type: inline-size;
+}
+.tip button {
+  color: #126e54;
+}
+.tip button:hover {
+  background: #e0eee8;
+  color: #086444;
 }
 .plan-total .plan-amount {
   font-size: clamp(32px, 11cqi, 84px);

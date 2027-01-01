@@ -20,8 +20,28 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
-      <body>{children}</body>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${display.variable} ${body.variable}`}
+    >
+      <body>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+          try {
+            const theme = localStorage.getItem("budgety.appearance");
+            if (theme === "dark" || theme === "light") {
+              document.documentElement.dataset.theme = theme;
+            }
+          } catch {
+            // CSS follows the device when storage is unavailable.
+          }
+        `,
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

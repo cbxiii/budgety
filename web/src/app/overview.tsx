@@ -162,7 +162,9 @@ export function Transactions({
             </div>
             <span
               style={{
-                color: ["Income", "Refund"].includes(e.type) ? "#087554" : "",
+                color: ["Income", "Refund"].includes(e.type)
+                  ? "var(--income, #087554)"
+                  : "",
               }}
             >
               {e.type === "Expense" ? "−" : e.type === "Transfer" ? "" : "+"}
@@ -254,7 +256,7 @@ export function BudgetTip({
   onDismiss: () => void;
 }) {
   return (
-    <article>
+    <article className="tip">
       <h2>Budget tip</h2>
       <p>{message}</p>
       <button onClick={onDismiss}>Dismiss</button>

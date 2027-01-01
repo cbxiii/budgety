@@ -320,7 +320,7 @@ export default function Dashboard({
   return (
     <>
       {view && <SessionWatch view={view} />}
-      <aside>
+      <aside className="dashboard-nav">
         <strong>
           <Layers color="#14835e" size={31} />
           Budgety
@@ -456,6 +456,35 @@ export default function Dashboard({
           {page === 8 && (
             <article>
               <h2>Workspace</h2>
+              <label>
+                Appearance
+                <select
+                  ref={(select) => {
+                    if (select) {
+                      select.value =
+                        document.documentElement.dataset.theme ?? "system";
+                    }
+                  }}
+                  onChange={(event) => {
+                    const theme = event.target.value;
+                    const root = document.documentElement;
+                    if (theme === "system") {
+                      delete root.dataset.theme;
+                    } else {
+                      root.dataset.theme = theme;
+                    }
+                    try {
+                      localStorage.setItem("budgety.appearance", theme);
+                    } catch {
+                      // Keep the choice for this page visit.
+                    }
+                  }}
+                >
+                  <option value="system">System</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </label>
               <button
                 onClick={() => {
                   const csv = [
