@@ -1,4 +1,15 @@
 import "./globals.css";
+import localFont from "next/font/local";
+const display = localFont({
+  src: "./fonts/bricolage-grotesque.woff2",
+  weight: "200 800",
+  variable: "--display",
+});
+const body = localFont({
+  src: "./fonts/source-sans-3.woff2",
+  weight: "200 900",
+  variable: "--body",
+});
 export const metadata = {
   title: "Budgety",
   description: "Manage your monthly budget",
@@ -9,7 +20,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>{children}</body>
     </html>
   );

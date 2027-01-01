@@ -2,8 +2,17 @@
 import type { Data } from "@/modules/ledger/workspace";
 import { persist, type Change } from "./actions";
 import { useEffect } from "react";
-import BalanceChartPro from "@/components/ui/balance-chart";
-import { usd } from "@/lib/usd";
+import {
+  Overview,
+  MonthlySummary,
+  MonthlyBudget,
+  Accounts,
+  NetWorth,
+  NetWorthReport,
+  Transactions,
+  BudgetTip,
+} from "./overview";
+
 import { useState, useRef } from "react";
 import {
   Ellipsis,
@@ -18,14 +27,7 @@ import {
   Plus,
   ChevronLeft,
   ChevronRight,
-  ShoppingBasket,
-  House,
-  Bus,
-  Coffee,
-  Music,
-  Briefcase,
   Layers,
-  PiggyBank,
   CalendarDays,
 } from "lucide-react";
 
@@ -51,132 +53,10 @@ const icons = [
   BookOpen,
   Settings,
 ];
-const symbols = [House, ShoppingBasket, Bus, Coffee, Music, Briefcase];
-const colors = [
-  "#ac98ec",
-  "#61c69e",
-  "#f8b162",
-  "#f09498",
-  "#80afe9",
-  "#69bfa0",
-];
 
 const local = (date: Date) =>
   new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-function Trend({ values, labels }: { values: number[]; labels: string[] }) {
-  const [cursor, setCursor] = useState(0);
-  const active = Math.min(cursor, values.length - 1);
-  const daily = labels.length > 6;
-  const low = Math.min(...values);
-  const high = Math.max(...values);
-  const points = values.map((amount, i) => ({
-    x: (1000 * i) / (labels.length - 1),
-    y: high === low ? 70 : 125 - (110 * (amount - low)) / (high - low),
-  }));
-  const path = points
-    .map(({ x, y }, i) => (i ? "L" : "M") + x + "," + y)
-    .join(" ");
-  return (
-    <div className="chart">
-      <div className="plot">
-        <svg
-          viewBox="0 0 1000 140"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id="wash" x2="0" y2="1">
-              <stop stopColor="currentColor" stopOpacity=".26" />
-              <stop offset="1" stopColor="currentColor" stopOpacity=".02" />
-            </linearGradient>
-          </defs>
-          <path d={path + ` L${points.at(-1)!.x},140 H0 Z`} fill="url(#wash)" />
-
-          <path
-            d={path}
-            fill="none"
-            stroke="currentColor"
-            strokeLinejoin="round"
-            strokeWidth="3"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        <div
-          className="marker"
-          aria-hidden="true"
-          style={{
-            left: points[active].x / 10 + "%",
-            top: points[active].y / 1.4 + "%",
-          }}
-        />
-        <small
-          aria-hidden="true"
-          style={{
-            left: `clamp(74px, ${points[active].x / 10}%, 100% - 74px)`,
-            bottom: (1 - points[active].y / 140) * 100 + "%",
-          }}
-        >
-          {labels[active]} · {usd(values[active])}
-        </small>
-      </div>
-      <input
-        type="range"
-        min={0}
-        max={values.length - 1}
-        value={active}
-        aria-label={daily ? "Daily budget remaining" : "Monthly net worth"}
-        aria-valuetext={labels[active] + " " + usd(values[active])}
-        style={{ width: points.at(-1)!.x / 10 + "%" }}
-        onPointerMove={(event) => {
-          if (event.pointerType !== "mouse") return;
-          const bounds = event.currentTarget.getBoundingClientRect();
-          setCursor(
-            Math.max(
-              0,
-              Math.min(
-                values.length - 1,
-                Math.round(
-                  ((event.clientX - bounds.left) / bounds.width) *
-                    (values.length - 1),
-                ),
-              ),
-            ),
-          );
-        }}
-        onChange={(event) => setCursor(event.target.valueAsNumber)}
-      />
-      <div className="axis" aria-hidden="true">
-        {labels.map((label, i) => (
-          <div key={i} style={{ left: (100 * i) / (labels.length - 1) + "%" }}>
-            {label}
-          </div>
-        ))}
-      </div>
-      {daily && (
-        <details>
-          <summary>Daily balances</summary>
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Budget remaining</th>
-              </tr>
-            </thead>
-            <tbody>
-              {values.map((value, i) => (
-                <tr key={i}>
-                  <th scope="row">{labels[i]}</th>
-                  <td>{usd(value)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      )}
-    </div>
-  );
-}
 export default function Dashboard({
   data,
   view,
@@ -247,23 +127,7 @@ export default function Dashboard({
       cents: sum(until(cutoff)),
     };
   });
-  const days = new Date(end + "T12:00").getDate();
-  const daily = Array<number>(days).fill(0);
-  for (const entry of current) {
-    if (entry.type === "Expense" || entry.type === "Refund")
-      daily[Number(entry.date.slice(-2)) - 1] +=
-        entry.type === "Expense" ? entry.amount : -entry.amount;
-  }
-  const trend = [sum(plan)];
-  for (const change of daily) trend.push(trend[trend.length - 1] - change);
-  const monthName = date.toLocaleString("en-US", { month: "short" });
   const thisMonth = today.slice(0, 7);
-  const observed =
-    month < thisMonth
-      ? days
-      : month === thisMonth
-        ? Number(today.slice(-2))
-        : 0;
   const row = entries[edit];
   async function save(change: Change, nextMonth = month) {
     if (busy.current) return;
@@ -336,6 +200,123 @@ export default function Dashboard({
       "Compare payday with due dates. A positive monthly total can still leave a shortfall before payday.",
     ],
   ];
+
+  const summary = (
+    <MonthlySummary
+      remaining={remaining}
+      planned={sum(plan)}
+      spent={sum(spent)}
+      income={income}
+      overview={overview}
+    />
+  );
+  const monthlyBudget = (
+    <MonthlyBudget
+      plan={plan}
+      spent={spent}
+      categories={categories}
+      onEdit={view ? () => show("Budget") : undefined}
+      remaining={page === 6 ? remaining : undefined}
+      onCategory={(i) => {
+        filterCategory(i);
+        search("");
+        go(1);
+        window.scrollTo(0, 0);
+      }}
+    >
+      {view && page === 2 && (
+        <button
+          onClick={() => {
+            if (!limits[shift(1)] || confirm("Replace next month’s limits?")) {
+              void budget(shift(1), plan);
+            }
+          }}
+        >
+          Copy to next month →
+        </button>
+      )}
+    </MonthlyBudget>
+  );
+  const transactions = (
+    <Transactions
+      current={current
+        .filter(
+          (e) =>
+            overview ||
+            categoryFilter === null ||
+            (e.category === categoryFilter &&
+              ["Expense", "Refund"].includes(e.type)),
+        )
+        .filter(
+          (e) =>
+            overview ||
+            [
+              e.name,
+              e.type,
+              categories[e.category] ?? e.type,
+              accounts[e.account].name,
+              e.date,
+            ]
+              .join(" ")
+              .toLowerCase()
+              .includes(query.toLowerCase()),
+        )
+        .sort((a, b) => b.date.localeCompare(a.date))}
+      entries={entries}
+      categories={categories}
+
+      onSelect={(i) => show("Transaction", i)}
+      onViewAll={overview ? () => go(1) : undefined}
+    >
+      {page === 1 && (
+        <>
+          <input
+            aria-label="Search"
+            placeholder="Search"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+        </>
+      )}
+      {page === 1 && categoryFilter !== null && (
+        <button onClick={() => filterCategory(null)}>
+          {categories[categoryFilter]} × Clear filter
+        </button>
+      )}
+      {current.length === 0 && <p>No transactions this month.</p>}
+      {page === 1 &&
+        categoryFilter !== null &&
+        current.length > 0 &&
+        !current.some(
+          (e) =>
+            e.category === categoryFilter &&
+            ["Expense", "Refund"].includes(e.type),
+        ) && <p>No spending in this category this month.</p>}
+    </Transactions>
+  );
+  const worth = page === 6 && (
+    <NetWorthReport
+      total={sum(balances)}
+      history={history}
+      income={income}
+      spent={sum(spent)}
+      net={net}
+    />
+  );
+  const accountList = (
+    <Accounts
+      accounts={accounts}
+      balances={balances}
+      onAdd={view ? () => show("Account") : undefined}
+    >
+      {page === 6 && (
+        <p>
+          Cash-flow savings rate{" "}
+          {income ? ((net / income) * 100).toFixed(1) + "%" : "unavailable"}
+        </p>
+      )}
+    </Accounts>
+  );
   return (
     <>
       {view && <SessionWatch view={view} />}
@@ -411,267 +392,33 @@ export default function Dashboard({
           )}
         </header>
         {error && !modal && <p role="alert">{error}</p>}
-        <div className="gridbox">
-          {(overview || page === 2) && (
-            <article className="summary">
-              <h2>Budget remaining</h2>
-              <b>{usd(remaining)}</b>
-
-              <details>
-                <summary>How it’s calculated</summary>
-                We subtract spending after refunds from your category limits.
-              </details>
-              {overview && (
-                <Trend
-                  key={month}
-                  values={trend.slice(0, observed + 1)}
-                  labels={trend.map((_, i) =>
-                    i === 0 ? "Start" : monthName + " " + i,
-                  )}
-                />
-              )}
-              <section>
-                <div>
-                  Planned<h2>{usd(sum(plan))}</h2>
-                </div>
-                <div>
-                  Spent<h2>{usd(sum(spent))}</h2>
-                </div>
-                <div>
-                  Income<h2>{usd(income)}</h2>
-                </div>
-              </section>
-            </article>
-          )}
-          {[0, 2, 6].includes(page) && (
-            <article>
-              <section>
-                <h2>Monthly budget</h2>
-                {view && (
-                  <button onClick={() => show("Budget")}>Edit limits</button>
-                )}
-              </section>
-              {page === 6 && <p>{usd(remaining)} remaining</p>}
-              {!plan.length && <p>No spending categories yet.</p>}
-              {plan.map((limit, i) => {
-                const Icon = symbols[i % symbols.length];
-                return (
-                  <button
-                    className="limit"
-                    key={i}
-                    aria-label={
-                      categories[i] +
-                      ", " +
-                      usd(spent[i]) +
-                      " spent of " +
-                      usd(limit) +
-                      ". View transactions"
+        <div className={overview ? "overview" : "gridbox"}>
+          {overview && (
+            <Overview
+              summary={summary}
+              budget={monthlyBudget}
+              transactions={transactions}
+              worth={<NetWorth total={sum(balances)} />}
+              accounts={accountList}
+              tip={
+                tips && (
+                  <BudgetTip
+                    message={
+                      spent.some((v, i) => v > plan[i])
+                        ? "You’re over a category limit. Review spending before moving money from another category."
+                        : articles[5][1]
                     }
-                    onClick={() => {
-                      filterCategory(i);
-                      search("");
-                      go(1);
-                      window.scrollTo(0, 0);
-                    }}
-                  >
-                    <span className="limit-row">
-                      <i
-                        style={{ background: colors[i % colors.length] + "35" }}
-                      >
-                        <Icon size={18} />
-                      </i>
-                      {categories[i]}
-                      <span>
-                        {spent[i] > limit && (
-                          <em>{usd(spent[i] - limit)} over</em>
-                        )}
-                        {usd(spent[i])} spent of {usd(limit)}
-                      </span>
-                    </span>
-                    <span className="track">
-                      <span
-                        style={{
-                          width:
-                            Math.max(
-                              0,
-                              Math.min(100, (100 * spent[i]) / (limit || 1)),
-                            ) + "%",
-                          background:
-                            spent[i] > limit
-                              ? "#dc5555"
-                              : colors[i % colors.length],
-                        }}
-                      />
-                    </span>
-                  </button>
-                );
-              })}
-              {view && page === 2 && (
-                <button
-                  onClick={() => {
-                    if (
-                      !limits[shift(1)] ||
-                      confirm("Replace next month’s limits?")
-                    ) {
-                      void budget(shift(1), plan);
-                    }
-                  }}
-                >
-                  Copy to next month →
-                </button>
-              )}
-            </article>
-          )}
-          {[0, 1].includes(page) && (
-            <article>
-              <section>
-                <h2>{overview ? "Recent transactions" : "Activity"}</h2>
-                {overview ? (
-                  <button onClick={() => go(1)}>View all →</button>
-                ) : (
-                  <input
-                    aria-label="Search"
-                    placeholder="Search"
-                    value={query}
-                    onChange={(e) => search(e.target.value)}
+                    onDismiss={() => dismiss(false)}
                   />
-                )}
-              </section>
-              {page === 1 && categoryFilter !== null && (
-                <button onClick={() => filterCategory(null)}>
-                  {categories[categoryFilter]} × Clear filter
-                </button>
-              )}
-              {current.length === 0 && <p>No transactions this month.</p>}
-              {page === 1 &&
-                categoryFilter !== null &&
-                current.length > 0 &&
-                !current.some(
-                  (e) =>
-                    e.category === categoryFilter &&
-                    ["Expense", "Refund"].includes(e.type),
-                ) && <p>No spending in this category this month.</p>}
-              {current
-                .filter(
-                  (e) =>
-                    overview ||
-                    categoryFilter === null ||
-                    (e.category === categoryFilter &&
-                      ["Expense", "Refund"].includes(e.type)),
                 )
-                .filter(
-                  (e) =>
-                    overview ||
-                    [
-                      e.name,
-                      e.type,
-                      categories[e.category] ?? e.type,
-                      accounts[e.account].name,
-                      e.date,
-                    ]
-                      .join(" ")
-                      .toLowerCase()
-                      .includes(query.toLowerCase()),
-                )
-                .sort((a, b) => b.date.localeCompare(a.date))
-                .slice(0, overview ? 5 : undefined)
-                .map((e) => {
-                  const Icon = symbols[e.category] ?? ArrowLeftRight;
-                  return (
-                    <button
-                      className="line"
-                      key={e.id}
-                      disabled={e.type === "Adjustment"}
-                      onClick={() => show("Transaction", entries.indexOf(e))}
-                    >
-                      <i
-                        style={{
-                          background: (colors[e.category] ?? colors[0]) + "35",
-                        }}
-                      >
-                        <Icon size={19} />
-                      </i>
-                      <div>
-                        {e.name}
-                        <small>
-                          {e.type === "Transfer"
-                            ? "Transfer"
-                            : (categories[e.category] ?? e.type)}{" "}
-                          ·{" "}
-                          {new Date(e.date + "T12:00").toLocaleDateString(
-                            "en-US",
-                            { month: "short", day: "numeric" },
-                          )}
-                        </small>
-                      </div>
-                      <span
-                        style={{
-                          color: ["Income", "Refund"].includes(e.type)
-                            ? "#087554"
-                            : "",
-                        }}
-                      >
-                        {e.type === "Expense"
-                          ? "−"
-                          : e.type === "Transfer"
-                            ? ""
-                            : "+"}
-                        {usd(e.amount)}
-                      </span>
-                    </button>
-                  );
-                })}
-            </article>
+              }
+            />
           )}
-          {(overview || page === 6) && (
-            <>
-              <article className="hero">
-                <h2>Net worth</h2>
-                <b>{usd(sum(balances))}</b>
-                <BalanceChartPro series={history} className="mx-auto my-4" />
-                <section>
-                  {["Income", "Spending", "Net cash flow"].map((label, i) => (
-                    <div key={label}>
-                      {label}
-                      <h2>{usd([income, sum(spent), net][i])}</h2>
-                    </div>
-                  ))}
-                </section>
-              </article>
-            </>
-          )}
-          {[0, 3, 6].includes(page) && (
-            <article>
-              <section>
-                <h2>Accounts</h2>
-                {view && (
-                  <button onClick={() => show("Account")}>
-                    {accounts.length
-                      ? "+ Add account"
-                      : "Add your first account"}
-                  </button>
-                )}
-              </section>
-              {!accounts.length && <p>No accounts yet.</p>}
-              {accounts.map((a, i) => (
-                <section className="line" key={i}>
-                  <i>
-                    {i === 1 ? <PiggyBank size={19} /> : <Landmark size={19} />}
-                  </i>
-                  {a.name}
-                  <span>{usd(balances[i])}</span>
-                </section>
-              ))}
-              {page === 6 && (
-                <p>
-                  Cash-flow savings rate{" "}
-                  {income
-                    ? ((net / income) * 100).toFixed(1) + "%"
-                    : "unavailable"}
-                </p>
-              )}
-            </article>
-          )}
+          {page === 2 && summary}
+          {[2, 6].includes(page) && monthlyBudget}
+          {page === 1 && transactions}
+          {page === 6 && worth}
+          {[3, 6].includes(page) && accountList}
           {page === 4 && (
             <article>
               <h2>Savings goals</h2>
@@ -684,17 +431,6 @@ export default function Dashboard({
               <h2>Monthly bills</h2>
               <p>Recurring payments are unavailable.</p>
               <button disabled>Add bill</button>
-            </article>
-          )}
-          {overview && tips && (
-            <article>
-              <h2>Budget tip</h2>
-              <p style={{ textWrap: "pretty" }}>
-                {spent.some((v, i) => v > plan[i])
-                  ? "You’re over a category limit. Review spending before moving money from another category."
-                  : articles[5][1]}
-              </p>
-              <button onClick={() => dismiss(false)}>Dismiss</button>
             </article>
           )}
           {page === 7 && (

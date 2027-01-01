@@ -10,7 +10,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font:
-    15px/1.45 system-ui,
+    16px/1.45 var(--body),
     sans-serif;
 }
 aside {
@@ -137,97 +137,6 @@ b {
 }
 .hero b {
   font-size: 26px;
-}
-.chart {
-  color: #008f98;
-  font-size: 12px;
-  position: relative;
-  margin: 10px 0 16px;
-}
-.plot {
-  position: relative;
-  height: 150px;
-}
-.plot > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: repeating-linear-gradient(
-    to bottom,
-    var(--rule) 0 1px,
-    transparent 1px 33.33%
-  );
-}
-.chart small {
-  display: none;
-  position: absolute;
-  transform: translateX(-50%);
-  margin-bottom: 12px;
-  width: 148px;
-  text-align: center;
-  background: var(--ink);
-  color: white;
-  padding: 5px 9px;
-  border-radius: 6px;
-  font-size: 12px;
-  pointer-events: none;
-}
-.chart input {
-  position: absolute;
-  inset: 0 auto auto 0;
-  height: 150px;
-  opacity: 0;
-  cursor: crosshair;
-  padding: 0;
-  margin: 0;
-}
-.chart:has(input:focus-visible) svg {
-  outline: 2px solid var(--action);
-}
-.chart:has(input:is(:hover, :focus)) small {
-  display: block;
-}
-.chart:has(input:is(:hover, :focus)) .marker {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border: 2px solid white;
-  border-radius: 50%;
-  background: currentColor;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-.axis {
-  position: relative;
-  height: 24px;
-  color: #596560;
-}
-.axis div {
-  white-space: nowrap;
-  position: absolute;
-  transform: translateX(-50%);
-}
-.axis div:first-child {
-  transform: none;
-}
-.axis div:last-child {
-  transform: translateX(-100%);
-}
-.summary .axis div:not(:nth-child(5n + 1), :last-child),
-.summary .axis div:nth-child(n + 26):not(:last-child) {
-  display: none;
-}
-.chart table {
-  width: 100%;
-  font-size: 14px;
-  color: var(--ink);
-}
-.chart th {
-  text-align: left;
-}
-.chart td,
-.chart th:last-child:not(:first-child) {
-  text-align: right;
 }
 button.limit {
   display: block;
@@ -421,10 +330,6 @@ input::placeholder {
   color: #586b66;
 }
 @media (max-width: 760px) {
-  .summary .axis div:nth-child(even):not(:last-child),
-  .summary .axis div:nth-child(21):not(:last-child) {
-    display: none;
-  }
   aside {
     background: white;
     inset: auto 0 0;
@@ -666,4 +571,114 @@ input::placeholder {
 }
 .entry [role="status"] {
   font-weight: 500;
+}
+
+h1,
+h2,
+b {
+  font-family: var(--display), sans-serif;
+}
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+  gap: clamp(24px, 3vw, 54px);
+  --rule: #dfd9cd;
+}
+.overview > div {
+  min-width: 0;
+}
+.overview article {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 24px 0;
+  border-top: 1px solid var(--rule);
+}
+.overview article:first-child {
+  border-top: 0;
+}
+.overview .plan-total {
+  background: #fff2d7;
+  padding: clamp(18px, 2.4vw, 34px);
+  border-radius: 18px;
+  border-bottom: 4px solid #e8cda5;
+  margin-bottom: 8px;
+  container-type: inline-size;
+}
+.plan-total .plan-amount {
+  font-size: clamp(32px, 11cqi, 84px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  color: #193d31;
+}
+.plan-total h2 {
+  font-size: clamp(18px, 4cqi, 24px);
+  font-weight: 600;
+  margin: 4px 0 12px;
+}
+.plan-total section {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px dashed #b69a72;
+  padding-top: 16px;
+}
+.plan-total section div {
+  color: #655339;
+}
+.plan-total section h2 {
+  font-size: clamp(15px, 3.5cqi, 22px);
+  color: var(--ink);
+  margin: 0;
+}
+.plan-total summary {
+  color: #953822;
+  font-weight: 600;
+}
+.cash-flow {
+  color: #125840;
+  margin: 16px 0 4px;
+}
+.cash-flow b {
+  display: inline;
+  font-size: inherit;
+  letter-spacing: normal;
+  font-weight: 750;
+}
+.overview .line {
+  background: transparent;
+}
+.overview .line:hover:is(button:enabled) {
+  background: var(--mint);
+}
+.overview .line > div {
+  min-width: 0;
+}
+.overview .line > span {
+  flex-shrink: 0;
+  max-width: 54%;
+  text-align: right;
+}
+.overview .worth-total b {
+  font-size: 28px;
+}
+@media (max-width: 1050px) {
+  .overview {
+    display: block;
+  }
+  .overview .ledger-side {
+    border-top: 1px solid var(--rule);
+  }
+}
+@container (max-width:340px) {
+  .plan-total section {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .plan-total section div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
 }
